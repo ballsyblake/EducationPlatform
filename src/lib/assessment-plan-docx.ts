@@ -39,6 +39,7 @@ import {
   estimateDeliveryLines,
   isBDiploma,
   quotedDiploma,
+  selfReflectionTable,
   signOff,
   tc,
 } from "@/lib/assessment-plan-parts";
@@ -53,6 +54,7 @@ import {
   pt,
 } from "@/lib/fq-docx";
 import type { ParsedRegister, RegisterCoach } from "@/lib/register-file";
+import type { SelfReflection } from "@/lib/self-reflection-file";
 
 /**
  * FQ's `‘C’ Diploma Assessment – Action Plan` document, filled in from a
@@ -280,6 +282,20 @@ export type AreaScores = Partial<Record<string, number>>;
 export type CoachFilled = BFilled & {
   scores?: AreaScores;
   /**
+   * The coach's own self-reflection, read back off the form they filled in.
+   *
+   * Theirs, not the CETs': `readSelfReflection` takes it out of the Word file
+   * FQ get back, and `selfReflectionTable` prints it above the assessors'
+   * scoring with the form's own heading on it. Nothing in it is read into the
+   * `/3` cells or the total — see the note on that block for why the two sets
+   * of numbers stay apart.
+   *
+   * Absent on every document the bundle produces, because a register carries
+   * no reflection and a blank reflection table is the form Blake had taken off
+   * this document on 2026-11-22.
+   */
+  selfReflection?: SelfReflection;
+  /**
    * The three-way outcome the on-course pass letter states in words.
    *
    * `BFilled.outcome` is two-way — the B Diploma's form ticks a box, and the
@@ -488,9 +504,24 @@ function coachBlocks(coach: RegisterCoach, register: ParsedRegister, filled?: Co
     candidateBlock(coach, register),
     para("", { size: 2 }),
     ...practicalComments(coach),
-    ...(estimateDeliveryLines(coach) <= PAGE_ONE_LINES
+    // Forced where the write-ups plausibly fit above it, and forced anyway
+    // where a self-reflection follows, because that table is a section of its
+    // own and starting it four rows down a page of somebody else's writing
+    // splits its heading off from the instruction under it.
+    ...(filled?.selfReflection || estimateDeliveryLines(coach) <= PAGE_ONE_LINES
       ? [new Paragraph({ children: [new PageBreak()] })]
       : [para("", { size: 2 })]),
+    // Between the CETs' feedback and the CETs' scoring, where it reads as the
+    // coach's answer to the first and the assessors' answer to it follows. Its
+    // own pages, because a filled reflection is six paragraphs of the coach's
+    // writing and runs to two: let into the page the scoring is on, it pushes
+    // the grading band, the letter and the sign-off apart.
+    ...(filled?.selfReflection
+      ? [
+          selfReflectionTable(filled.selfReflection),
+          new Paragraph({ children: [new PageBreak()] }),
+        ]
+      : []),
     gradingBand(thresholds),
     para("", { size: 2 }),
     scoreTable(thresholds, filled),

@@ -127,7 +127,7 @@ post-course support, session footage and its feedback notes, the coaches list,
 the coach register.
 Libraries: `src/lib/{coursework,grading,support,support-rubric,attendance,coaches,footage}.ts`
 Coach register: `src/lib/{coach-db-file,coach-db,coach-db-schema,coach-register}.ts`
-Register exports: `src/lib/{zip,xlsx,register-file,register-schema,assessment-plan-parts,assessment-plan-docx,b-diploma-docx,b-diploma-rubric,fa-rubric-appendix}.ts`
+Register exports: `src/lib/{zip,xlsx,register-file,register-schema,self-reflection-file,assessment-plan-parts,assessment-plan-docx,b-diploma-docx,b-diploma-rubric,fa-rubric-appendix}.ts`
 Data: `scripts/{extract-b-diploma-2026.py,import-b-diploma.ts,import-courses.ts}`
 One-off: `npm run assessment:score` — a C Diploma form with the six-area scores
 filled in, which no register carries. FQ settle them by email after a course
@@ -137,6 +137,15 @@ area, the CET's evidence beside it, the strengths and gaps bullets, and an
 outcome box to tick where the register is behind the CETs. All of it is typed
 into Word after the export, so a form rebuilt from the register loses it
 unless it is handed back in.
+One-off: `npm run assessment:reflection` — the same C Diploma form with the
+coach's own self-reflection carried onto it. FQ hand a candidate their
+`Self-reflection / Action Plan` form, the coach scores themselves out of three
+and writes under each area, and the filled file comes back by email;
+`self-reflection-file.ts` reads that one table back out of the `.docx` and
+`selfReflectionTable` prints it between the CETs' write-ups and the CETs'
+scoring. **The two sets of numbers never meet**: Shirley Orellana marked
+herself 11 of 18 and the Logan register's CETs gave her 9, and nothing in the
+reflection is read into a `/3` cell or a total.
 See `src/app/(app)/CLAUDE.md`.
 
 **The coach assessment outcome sheet exists twice.** `src/components/outcome-sheet.tsx`
@@ -258,6 +267,13 @@ not-yet-competent one, with `Area of Strength` / `Performance Gaps` lists left
 as `…` for a CET. `feedback` is the `On Course Pass` form: six areas across
 the page, no evidence column, a letter in three versions, one per outcome.
 Both are at 1134 margins, like the B's.
+
+**A blank self-reflection table is still not part of either C form.** What
+came back on 2026-11-29 is a *filled* one: Blake sent Shirley Orellana's form
+and asked for the action plan content and the course feedback to be added to
+it, so the reflection prints only where a coach has written one and
+`readSelfReflection` has it. Every document the `/admin/registers` bundle
+produces still has none, because a register carries no reflection.
 
 **The C action plan carries no self-reflection, video link or assessment
 date** — not any more. From 2026-11-12 to 2026-11-22 it was FQ's 9 November
