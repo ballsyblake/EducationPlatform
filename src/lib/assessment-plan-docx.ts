@@ -41,6 +41,7 @@ import {
   estimateDeliveryLines,
   isBDiploma,
   quotedDiploma,
+  selfReflectionTable,
   signOff,
   tc,
 } from "@/lib/assessment-plan-parts";
@@ -56,6 +57,7 @@ import {
   text,
 } from "@/lib/fq-docx";
 import type { ParsedRegister, RegisterCoach } from "@/lib/register-file";
+import type { SelfReflection } from "@/lib/self-reflection-file";
 import { signatureFonts } from "@/lib/signature-font";
 
 /**
@@ -283,6 +285,20 @@ export type AreaScores = Partial<Record<string, number>>;
 export type CoachFilled = BFilled & {
   scores?: AreaScores;
   /**
+   * The coach's own self-reflection, read back off the form they filled in.
+   *
+   * Theirs, not the CETs': `readSelfReflection` takes it out of the Word file
+   * FQ get back, and `selfReflectionTable` prints it above the assessors'
+   * scoring with the form's own heading on it. Nothing in it is read into the
+   * `/3` cells or the total — see the note on that block for why the two sets
+   * of numbers stay apart.
+   *
+   * Absent on every document the bundle produces, because a register carries
+   * no reflection and a blank reflection table is the form Blake had taken off
+   * this document on 2026-11-22.
+   */
+  selfReflection?: SelfReflection;
+  /**
    * The three-way outcome the on-course pass letter states in words.
    *
    * `BFilled.outcome` is two-way — the B Diploma's form ticks a box, and the
@@ -498,12 +514,27 @@ function coachBlocks(coach: RegisterCoach, register: ParsedRegister, filled?: Co
   // Whether the CETs' write-ups run past the foot of page one, which is the
   // one thing that moves everything under them. See `estimateDeliveryLines`.
   const overflows = estimateDeliveryLines(coach) > PAGE_ONE_LINES;
+  const reflection = filled?.selfReflection;
 
   return [
     candidateBlock(coach, register),
     para("", { size: 2 }),
     ...practicalComments(coach),
-    ...(overflows ? [para("", { size: 2 })] : [new Paragraph({ children: [new PageBreak()] })]),
+    // Forced anyway where a self-reflection follows, whatever the write-ups
+    // did: that table is a section of its own, and started four rows down a
+    // page of somebody else's writing its heading splits off from the
+    // instruction under it.
+    ...(overflows && !reflection
+      ? [para("", { size: 2 })]
+      : [new Paragraph({ children: [new PageBreak()] })]),
+    // Between the CETs' feedback and the CETs' scoring, where it reads as the
+    // coach's answer to the first and the assessors' answer to it follows. Its
+    // own pages, because a filled reflection is six paragraphs of the coach's
+    // writing and runs to two: let into the page the scoring is on, it pushes
+    // the grading band, the letter and the sign-off apart.
+    ...(reflection
+      ? [selfReflectionTable(reflection), new Paragraph({ children: [new PageBreak()] })]
+      : []),
     gradingBand(thresholds),
     para("", { size: 2 }),
     scoreTable(thresholds, filled),
@@ -515,7 +546,11 @@ function coachBlocks(coach: RegisterCoach, register: ParsedRegister, filled?: Co
     // the foot of the page is a CET's signature — alone, under a heading,
     // over a page of white. The same estimate decides both breaks, so a
     // document is either four pages or five and never a signature short.
-    ...(overflows
+    //
+    // Not where a reflection intervened: the break after *it* already put the
+    // scoring at the head of a fresh page, so nothing below is pushed down,
+    // and a second break here would leave the letter alone on a page.
+    ...(overflows && !reflection
       ? [new Paragraph({ children: [new PageBreak()] })]
       : [para("", { size: 2 })]),
     signOff(coach, register, {

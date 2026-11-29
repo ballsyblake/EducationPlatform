@@ -12,8 +12,10 @@ import {
   VerticalAlign,
   WidthType,
 } from "docx";
+import { AREA_CODES } from "@/lib/delivery-rubric";
 import { APPENDIX_LEVELS, FA_RUBRIC_APPENDIX } from "@/lib/fa-rubric-appendix";
 import { FULL_WIDTH, para, text } from "@/lib/fq-docx";
+import type { SelfReflection } from "@/lib/self-reflection-file";
 import { SIGNATURE_FONT, SIGNATURE_SIZE } from "@/lib/signature-font";
 import type {
   DeliveryLevel,
@@ -738,4 +740,124 @@ export function faRubricAppendix(
       }),
     ];
   });
+}
+
+/* --------------------------- Self-reflection ------------------------------ */
+
+/**
+ * The self-reflection table's grid, transcribed off FQ's own form.
+ *
+ * `area | /3 | the coach's writing`, at FQ's 3118 / 1277 / 10206, normalised
+ * to `TEXT_WIDTH`: their table is set 29 twips wider than the text column and
+ * indented -147 to pull it back, which is a hand-nudged table rather than a
+ * measurement to copy.
+ */
+export const SELF_REFLECTION_COLS = [3118, 1277, TEXT_WIDTH - 3118 - 1277];
+
+/**
+ * The six areas as the self-reflection form heads them.
+ *
+ * A third transcription, and deliberately not shared with either C form's own
+ * `AREA_HEADINGS`: this form writes `PRESENTING / Engage – Explain - Exit`
+ * where the on-course pass form writes `Engage / Explain / Exit`, and the
+ * sixth area is `MOTIVATIONAL CLIMATE` with no mention of `Environment`. Each
+ * form is laid out to match the file FQ circulate, so each form's headings are
+ * that file's.
+ */
+const SELF_REFLECTION_HEADINGS: Record<string, [string, string?]> = {
+  OBJECTIVE: ["OBJECTIVE"],
+  CONTENT: ["CONTENTS – 5Rs"],
+  ORGANISATION: ["ORGANISATION"],
+  PRESENTING: ["PRESENTING", "Engage – Explain - Exit"],
+  COACHING: ["COACHING", "Enter – Educate / Enhance - Ensure"],
+  ENVIRONMENT: ["MOTIVATIONAL CLIMATE"],
+};
+
+/** The form's own instruction to the coach, under the heading. */
+const SELF_REFLECTION_GUIDANCE =
+  "For guidance in completing your self-reflection, please refer to the Assessment Rubric Criteria at the end of this document.";
+
+/**
+ * The coach's own self-reflection, as FQ's form lays it out.
+ *
+ * Printed only where a coach has actually filled one in — `readSelfReflection`
+ * in `self-reflection-file.ts` reads it back out of the Word file they send —
+ * and never as a blank table. That distinction is the whole reason this is a
+ * block rather than part of either C layout: from 2026-11-12 to 2026-11-22 the
+ * C action plan *was* FQ's self-reflection handout, six empty cells and
+ * nothing off the register, and Blake's ruling on it was that an action plan
+ * sets out the coach's results from the course. A reflection the coach wrote
+ * is the opposite case — it is content, not a form to fill in — and Blake
+ * asked for it on 2026-11-29 by sending one back filled and asking for the
+ * action plan content and the course feedback to be added to it.
+ *
+ * **The scores in this table are the coach's, not the CETs'.** The column is
+ * headed by the form it came from and sits well above the assessors' own
+ * scoring, which is as it should be: Shirley Orellana marked herself 11 of 18
+ * and the Logan register's CETs gave her 9, and a document that quietly merged
+ * the two would be putting words in somebody's mouth. Nothing here is read
+ * into the `/3` cells below or into any total.
+ */
+export function selfReflectionTable(
+  reflection: SelfReflection,
+  cols: number[] = SELF_REFLECTION_COLS,
+) {
+  const width = cols.reduce((sum, w) => sum + w, 0);
+  const heading = new TableRow({
+    // Kept whole. It is two short paragraphs in a shaded cell, and split by a
+    // page break it put the words `COACH SELF-REFLECTION` alone at the foot of
+    // the CETs' feedback page with the instruction under it overleaf.
+    cantSplit: true,
+    children: [
+      tc([para("", { size: BODY })], { width: cols[0] }),
+      tc(
+        [
+          para("COACH SELF-REFLECTION", { bold: true, size: BODY }),
+          para(SELF_REFLECTION_GUIDANCE, { size: BODY }),
+        ],
+        { fill: SHADE, span: 2, width: cols[1] + cols[2] },
+      ),
+    ],
+  });
+
+  // In FA's own order, not the order the cells came back in, and only the
+  // areas the coach wrote something for. A form with two areas left blank is a
+  // coach who left two areas blank, and inventing rows for them would be the
+  // blank table this block exists to avoid.
+  const rows = AREA_CODES.filter((code) => reflection[code]).map((code) => {
+    const area = reflection[code]!;
+    const [main, sub] = SELF_REFLECTION_HEADINGS[code] ?? [code];
+    return new TableRow({
+      children: [
+        tc(
+          [
+            para(main, { bold: true, size: BODY, align: AlignmentType.CENTER }),
+            ...(sub
+              ? [para(sub, { bold: true, size: SMALL, align: AlignmentType.CENTER })]
+              : []),
+          ],
+          { width: cols[0], middle: true },
+        ),
+        tc(
+          [
+            // `/3` where they left it, which is the form's own placeholder for
+            // the scale, and `2 / 3` where they scored themselves. Half points
+            // print as written: FQ score in halves and FA's grid has no box
+            // between 1 and 2.
+            para(area.score === undefined ? "/3" : `${area.score} / 3`, {
+              size: BODY,
+              align: AlignmentType.CENTER,
+            }),
+          ],
+          { width: cols[1], middle: true },
+        ),
+        tc(
+          (area.lines.length ? area.lines : [""]).map((line) => para(line, { size: BODY })),
+          { width: cols[2], middle: true },
+        ),
+      ],
+    });
+  });
+
+  return new Table({ width: FULL_WIDTH, columnWidths: cols, rows: [heading, ...rows] });
 }
