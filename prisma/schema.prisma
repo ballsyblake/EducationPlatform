@@ -10,11 +10,12 @@ datasource db {
   provider = "sqlite"
 }
 
-/// One account can only ever be one of these. ADMIN spans both products: it is
-/// the coach-education program admin and the FQ Club Development Unit.
+/// One account can only ever be one of these. ADMIN is the coach-education
+/// program admin.
 ///
-/// SQLite stores enums as plain TEXT, so adding CLUB and ASSESSOR needs no
-/// column change — only the generated client's validation moves.
+/// SQLite stores enums as plain TEXT, so retiring a value needs no column
+/// change — only the generated client's validation moves, which is why the two
+/// retired ones below have to stay listed.
 enum Role {
   ADMIN
   COACH
@@ -24,17 +25,23 @@ enum Role {
   /// Marks the register, rates practical deliveries, grades coursework and runs
   /// post-course support, on the courses they are rostered onto and no others.
   /// Cannot create, publish or delete a course, cannot author coursework,
-  /// cannot manage accounts, and has no business in the club development
-  /// portal at all.
+  /// cannot manage accounts.
   ///
-  /// Deliberately not called ASSESSOR: that word is taken, by somebody who
-  /// assesses clubs rather than coaches. Two products, two jobs, two names.
+  /// Deliberately not called ASSESSOR: that word was taken, by somebody who
+  /// assessed clubs rather than coaches, back when this deployment also
+  /// carried the Club Development portal.
   EDUCATOR
 
-  /// CDA: a club's designated administrator. Sees only their own club.
+  /// Retired. Both belonged to the Club Development & Assessment portal,
+  /// which this repo no longer contains: CLUB was a club's own administrator,
+  /// ASSESSOR an FQ club assessor.
+  ///
+  /// Kept in the enum because production rows still carry these values, and
+  /// Prisma refuses to read a value the enum does not list — taking them out
+  /// here would make every query that touches one of those accounts throw.
+  /// Nothing issues them any more and `canSignIn` in `src/lib/auth.ts` refuses
+  /// them a session. They go when the rows go.
   CLUB
-
-  /// CDA: an FQ assessor. Sees only the clubs they are assigned to.
   ASSESSOR
 }
 
@@ -59,33 +66,6 @@ model User {
   role      Role     @default(COACH)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
-
-  /// Whether a Club Development Unit account also scores line items.
-  ///
-  /// An account holds one role, and for everything else that is right. But the
-  /// Unit is small enough that the people who administer the cycle are also
-  /// among the people who assess it, and forcing that person to hold two
-  /// accounts under two addresses buys nothing: it splits one human's work
-  /// across two identities, which is worse for the audit trail, not better.
-  ///
-  /// Off by default and only meaningful on an ADMIN. It grants no extra
-  /// authority — an ADMIN can already read every assessment — it only makes
-  /// them allocatable to a line item. The overlap it creates is recorded
-  /// rather than prevented: see the assessment's audit trail, which flags a
-  /// line item whose reconciled score was settled by one of its own assessors.
-  assesses Boolean @default(false)
-
-  /// Whether this account is in the Club Development Unit.
-  ///
-  /// Its own grant rather than a consequence of being an ADMIN. Promoting
-  /// somebody to admin in Coach Education used to hand them every club's
-  /// assessment, evidence and scores as a side effect — two products sharing an
-  /// account system, and one role standing in for both. It is granted on
-  /// purpose now, and the migration that introduced it gave it to every admin
-  /// who already had it so nobody lost access on the deploy.
-  ///
-  /// Only meaningful on an ADMIN: `requireCdu` checks both.
-  cdu Boolean @default(false)
 
   /// A head-and-shoulders photo, so an educator on the grass knows who is who.
   ///
@@ -146,20 +126,8 @@ model User {
   /// The coach register: what FQ knows about them as a coach.
   coachRecord CoachRecord? @relation("CoachRegister")
 
-  // Club Development & Assessment
-  clubMemberships        ClubMembership[]
-  ambassadorFor          ClubAmbassador[]      @relation("ClubAmbassadors")
-  criterionAssignments   CriterionAssignment[] @relation("CriterionAssignments")
-  assessorScores         AssessorScore[]       @relation("AssessorScores")
-  resolvedScores         FinalScore[]          @relation("ScoreResolver")
-  lockedAssessments      ClubAssessment[]      @relation("AssessmentLocker")
-  coursesClosed          Course[]              @relation("CourseCloser")
-  assessmentsNotified    ClubAssessment[]      @relation("AssessmentNotifier")
-  verifiedNonNegotiables NonNegotiableResult[] @relation("NonNegotiableVerifier")
-  areaNotes              AreaNote[]            @relation("AreaNoteAuthor")
-  reviewsSubmitted       ReviewRequest[]       @relation("ReviewSubmitter")
-  reviewsAnswered        ReviewRequest[]       @relation("ReviewResponder")
-  appealsDecided         ReviewRequest[]       @relation("AppealDecider")
+  /// The admin who closed a course off.
+  coursesClosed Course[] @relation("CourseCloser")
 
   @@index([role])
 }
@@ -385,14 +353,6 @@ model Upload {
   submissionFileOf Submission? @relation("SubmissionUploads", fields: [submissionId], references: [id], onDelete: Cascade)
   submissionId     String?
 
-  // CDA evidence. A club attaches qualification certificates to a staff member
-  // and supporting documents to a Non-Negotiable declaration; both are read
-  // back through the same authorization-checking download route.
-  staffCertificateOf    StaffMember?         @relation("StaffCertificates", fields: [staffMemberId], references: [id], onDelete: Cascade)
-  staffMemberId         String?
-  nonNegotiableProofOf  NonNegotiableResult? @relation("NonNegotiableEvidence", fields: [nonNegotiableResultId], references: [id], onDelete: Cascade)
-  nonNegotiableResultId String?
-
   // Post-course support: the session plan and any supporting paperwork a coach
   // attaches to a delivery they are being reassessed on. The footage itself is
   // a link, never an upload.
@@ -403,8 +363,6 @@ model Upload {
   photoOf User? @relation("CoachPhoto")
 
   @@index([submissionId])
-  @@index([staffMemberId])
-  @@index([nonNegotiableResultId])
   @@index([supportAttemptId])
 }
 
@@ -969,7 +927,7 @@ enum SupportCaseStatus {
   /// A delivery was assessed as successful. The course is passed.
   SUCCESSFUL
 
-  /// Closed without success — attempts used up, or the CDU called it.
+  /// Closed without success — attempts used up, or FQ called it.
   UNSUCCESSFUL
 
   /// Closed without an outcome: the coach left the program, moved clubs, or
@@ -1152,9 +1110,9 @@ model SupportAttempt {
   outcome      SupportOutcome?
   /// The delivery's overall FQ rating, 1-5.
   ///
-  /// Computed from the criterion marks on save and never read from the form,
-  /// the same way a CDA star band is. What the reviewer chooses is the
-  /// outcome; the rubric decides which outcomes that rating leaves open.
+  /// Computed from the criterion marks on save and never read from the form.
+  /// What the reviewer chooses is the outcome; the rubric decides which
+  /// outcomes that rating leaves open.
   rating       Float?
   /// The reviewer's written feedback to the coach.
   feedback     String?
@@ -1294,10 +1252,10 @@ model SupportActivity {
 
 /// A reviewer's mark against one criterion of the delivery rubric.
 ///
-/// The criterion is referenced by code rather than by foreign key: unlike the
-/// CDA rubric, which the Unit rewords between cycles, this one is Football
-/// Australia's and is not FQ's to reword mid-intake. Storing the code keeps a
-/// completed review readable even if a criterion is retired later.
+/// The criterion is referenced by code rather than by foreign key: this rubric
+/// is Football Australia's and is not FQ's to reword mid-intake. Storing the
+/// code keeps a completed review readable even if a criterion is retired
+/// later.
 model SupportRating {
   id        String         @id @default(cuid())
   attemptId String
@@ -1338,12 +1296,11 @@ model SupportRating {
 
 /// An FQ affiliate club, as the affiliate list spells it.
 ///
-/// Not the CDA's `Club`, deliberately. That table is the clubs being rated
-/// this cycle — 48 of them, with a tier, a shield and an assessment history —
-/// and this is the 413-row list of everybody affiliated, which is where a
-/// coach's club comes from. Pointing the coach register at `Club` would have
-/// made a coach's club mean "a club FQ happens to be assessing", and joined
-/// two products that share an account system and nothing else.
+/// The 413-row list of everybody affiliated, which is where a coach's club
+/// comes from. Deliberately not the club-rating `Club` table that the Club
+/// Development portal used to carry here — that was the 48 clubs FQ happened
+/// to be assessing that cycle, and pointing the coach register at it would
+/// have made a coach's club mean something else entirely.
 ///
 /// It exists so a club can stop being free text. The workbook had 176 distinct
 /// club spellings against this list, 71 of which matched nothing — "Taringa
@@ -1409,9 +1366,9 @@ enum BDiplomaInterest {
 /// What FQ knows about a coach that no export can tell them.
 ///
 /// One row per account, created the first time a coach appears in an import.
-/// Split off `User` rather than added to it: `User` is the account, shared by
-/// both products, and a CDA club administrator has no club-of-coaching, no
-/// internal rating and no B Diploma pathway. The register is Coach Education's.
+/// Split off `User` rather than added to it: `User` is the account, and not
+/// every account is a coach — an educator or an admin has no club-of-coaching,
+/// no internal rating and no B Diploma pathway.
 model CoachRecord {
   id     String @id @default(cuid())
   userId String @unique
@@ -1524,962 +1481,4 @@ model CoachQualification {
 
   @@unique([recordId, name])
   @@index([name])
-}
-
-/**
- * ==========================================================================
- * Club Development & Assessment (CDA) Portal
- * --------------------------------------------------------------------------
- * Football Queensland rates each affiliated club once a year across four
- * domains — Technical Qualifications, Planning, Delivery and Outcomes — and
- * awards a shield (Bronze/Silver/Gold/Platinum) from the weighted total.
- * Nine Non-Negotiables gate the award entirely: fail one and no shield is
- * possible regardless of score.
- * Shape of the data:
- * Club  ──<  ClubAssessment  >── Cycle          one row per club, per year
- * ClubAssessment ──< StaffMember                Technical Qualifications
- * ClubAssessment ──< AssessorScore >── Criterion  up to 3 independent scores
- * ClubAssessment ──< FinalScore    >── Criterion  one reconciled score
- * ClubAssessment ──< NonNegotiableResult
- * Criteria live in their own catalogue rather than in code so the CDU can
- * reword a criterion or retire one between cycles without a deploy.
- * ==========================================================================
- */
-
-/// An affiliated club. Long-lived: it carries across cycles, and its rating
-/// history is the sequence of ClubAssessments hanging off it.
-model Club {
-  id           String   @id @default(cuid())
-  name         String
-  slug         String   @unique
-  /// FQ zone, e.g. "Brisbane Metro", "Far North Queensland".
-  zone         String?
-  /// Competition tier the senior team plays in, e.g. "NPL", "FQPL", "Community".
-  tier         String?
-  contactName  String?
-  contactEmail String?
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-
-  /// Which set of line items this club is normally assessed on.
-  ///
-  /// On the club rather than only on the assessment because it is a standing
-  /// fact about the club — a Tier 2 club is Tier 2 next season too — and because
-  /// clubs are often loaded before a cycle exists. Without it, a tier recorded
-  /// at import had nowhere to live until an assessment was opened and was
-  /// silently discarded. Each assessment still carries its own tier, so moving a
-  /// club between tiers never rewrites a season already scored.
-  tierId      String?
-  defaultTier Tier?   @relation(fields: [tierId], references: [id], onDelete: SetNull)
-
-  members     ClubMembership[]
-  assessments ClubAssessment[]
-  ambassadors ClubAmbassador[]
-
-  @@index([zone])
-  @@index([tierId])
-}
-
-/// The clubs a Club Development Ambassador looks after through the year.
-///
-/// Standing, and independent of any cycle: a CDA visits and supports these
-/// clubs whether or not a rating is running, so this outlives the pool and the
-/// line-item allocation that decide who scores what in a given season.
-///
-/// It is also the visibility boundary. An assessor reaches a club only where
-/// their portfolio and their allocation overlap — holding a line item across a
-/// pool no longer opens every club in it. Kept as its own table rather than a
-/// column on Club because a club can have more than one CDA, and because a CDA
-/// leaving takes their portfolio with them without touching the clubs.
-model ClubAmbassador {
-  id        String   @id @default(cuid())
-  clubId    String
-  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User     @relation("ClubAmbassadors", fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@unique([clubId, userId])
-  @@index([userId])
-}
-
-/// Grants a CLUB user access to one club. Modelled as a join rather than a
-/// column on User so a club can have more than one administrator, and so a
-/// handover doesn't mean editing the account that is signed in.
-model ClubMembership {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clubId    String
-  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@unique([userId, clubId])
-  @@index([clubId])
-}
-
-enum CycleStatus {
-  /// Criteria and weights being configured; nothing visible to clubs yet.
-  SETUP
-  /// Clubs entering staff, metrics and Non-Negotiable declarations.
-  CLUB_ENTRY
-  /// Assessors scoring.
-  ASSESSING
-  /// CDU resolving disagreements and locking scores.
-  RECONCILING
-  /// Ratings released to clubs.
-  PUBLISHED
-}
-
-/// One assessment year.
-///
-/// Weights and shield thresholds are stored per cycle, not globally, so that
-/// re-tuning next year's rubric can never change what a club was awarded in a
-/// year already published.
-model Cycle {
-  id        String      @id @default(cuid())
-  year      Int         @unique
-  name      String
-  status    CycleStatus @default(SETUP)
-  opensAt   DateTime?
-  closesAt  DateTime?
-  createdAt DateTime    @default(now())
-
-  /// Points available for Technical Qualifications.
-  ///
-  /// The other three domains get their maximum from their own line items — sum
-  /// of maxScore x weighting — so their share of the rating emerges from the
-  /// catalogue rather than being set. Technical has no line items, so its
-  /// maximum is stated here, which is also how FQ does it: their Technical
-  /// maximum comes from a table of team profiles, not from the criteria.
-  ///
-  /// Changing this moves Technical's share of the total, and therefore
-  /// everything else's. It is per-cycle so that a published year keeps the
-  /// balance it was actually judged under. A tier may override it.
-  ///
-  /// 330 is Football Queensland's own figure for a Tier 1 club on their 2026
-  /// CASE 2 team profile.
-  technicalMaxPoints Int @default(330)
-
-  /// Minimum weighted-total percentage for each shield. Football Queensland's
-  /// own figures: Gold at 75%, Silver at 55%, Bronze at 40%. Per-cycle because
-  /// FQ restates them each year, and a published year has to keep the bar it
-  /// was actually judged against.
-  bronzeMin Int @default(40)
-  silverMin Int @default(55)
-  goldMin   Int @default(75)
-
-  /// Tier 2's own bar. "Development Committed rating is awarded if minimum 55%
-  /// is achieved out of the overall maximum points."
-  ///
-  /// Its own column rather than a reuse of silverMin, which it happens to equal
-  /// in 2026: FQ raises Silver to 60% in 2027 and says nothing about moving
-  /// this, and a Tier 2 club should not be dragged up by a Tier 1 change.
-  developmentMin Int @default(55)
-
-  assessments ClubAssessment[]
-  pools       Pool[]
-
-  structureStandards StructureStandard[]
-}
-
-enum AssessmentStatus {
-  /// Created, club hasn't opened it.
-  NOT_STARTED
-  /// Club is filling in staff, metrics and Non-Negotiables.
-  IN_PROGRESS
-  /// Club has declared their data complete; assessors can score.
-  SUBMITTED
-  /// At least one assessor has started.
-  IN_ASSESSMENT
-  /// All assigned assessors have submitted; CDU reconciling.
-  RECONCILING
-  /// Scores locked. Result computed and frozen, not yet visible to the club.
-  LOCKED
-  /// The *preliminary* rating has been released to the club. FQ's word, and it
-  /// matters: a club may only publish its shield once the rating is Confirmed,
-  /// so this is a result they can read and challenge but not yet display.
-  PUBLISHED
-  /// The club asked for specific line items to be re-examined, and the Unit
-  /// has 10 working days to respond.
-  IN_REVIEW
-  /// The club appealed the review outcome to the CEO, who has 8 working days.
-  UNDER_APPEAL
-  /// Final. Either the review window lapsed with no request, or the review and
-  /// any appeal are exhausted. This is the rating the club may publish.
-  CONFIRMED
-}
-
-/// Football Queensland awards three shields. Gold is the top — there is no
-/// Platinum, and inventing one would have the portal promising clubs a level
-/// FQ does not issue a shield for.
-///
-/// Declared weakest to strongest: the threshold Non-Negotiables cap a club at
-/// the level it met, and that comparison reads this order.
-enum Shield {
-  /// Below the Bronze threshold, and not eligible for the Development
-  /// Committed badge either.
-  NONE
-  /// Not a shield. FQ's own words: "All clubs scoring less than 40% of the
-  /// overall points will receive an FQ Development Committed badge for their FQ
-  /// Academy assessment if they are licence compliant (in non-technical
-  /// areas)." It sits in this enum because it is what the club is awarded at
-  /// that band, and it has to compare below Bronze.
-  DEVELOPMENT_COMMITTED
-  BRONZE
-  SILVER
-  GOLD
-}
-
-/// One club's assessment for one cycle. The hub of the whole model.
-model ClubAssessment {
-  id      String           @id @default(cuid())
-  clubId  String
-  club    Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  cycleId String
-  cycle   Cycle            @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  status  AssessmentStatus @default(NOT_STARTED)
-
-  clubSubmittedAt DateTime?
-  lockedAt        DateTime?
-  lockedById      String?
-  lockedBy        User?     @relation("AssessmentLocker", fields: [lockedById], references: [id], onDelete: SetNull)
-  publishedAt     DateTime?
-
-  /// When the Unit actually told the club, outside this system.
-  ///
-  /// Every notification Football Queensland sends is external — email, phone,
-  /// the club's own channels — so `publishedAt` records only the moment
-  /// somebody pressed Release. The club's eight days run from being *told*.
-  /// Release on a Thursday, write to them on the Monday, and anchoring the
-  /// window to `publishedAt` silently takes four days off a right FQ's own
-  /// process grants in full, with nothing on the record to show it happened.
-  ///
-  /// Null means nobody has recorded telling them, and the review window has not
-  /// started. It deliberately does not fall back to `publishedAt`: a rating the
-  /// club was never told about must not lapse into Confirmed on a clock they
-  /// had no way of knowing was running. The club can still ask for a review in
-  /// the meantime — see `reviewTimeline` — because a club that has found its
-  /// rating in the portal should never be told to wait for a letter.
-  clubNotifiedAt   DateTime?
-  clubNotifiedById String?
-  clubNotifiedBy   User?     @relation("AssessmentNotifier", fields: [clubNotifiedById], references: [id], onDelete: SetNull)
-
-  /// The result, frozen at lock time.
-  ///
-  /// Deliberately stored rather than recomputed on read: criteria get reworded,
-  /// weights get re-tuned and staff records get corrected, and none of that may
-  /// retroactively change a rating a club has already been told about. Before
-  /// the lock these are null and every view computes live from the rubric.
-  finalPercent Float?
-  technicalPct Float?
-  planningPct  Float?
-  deliveryPct  Float?
-  outcomesPct  Float?
-  finalShield  Shield?
-  /// False when a Non-Negotiable failed — no shield, whatever the score.
-  eligible     Boolean?
-
-  /// Whether the club is licence compliant in non-technical areas.
-  ///
-  /// The one condition FQ attaches to the Development Committed badge, and it
-  /// is information the Unit holds rather than anything this assessment
-  /// measures — compliance sits under the Advanced Participation Licence, not
-  /// under the rating. Null means nobody has said, and that is treated as "no
-  /// badge": a recognition FQ publishes should not be handed out by default.
-  /// Only consulted below the Bronze threshold.
-  licenceCompliant Boolean?
-  /// CDU's summary paragraph on the published report.
-  summary          String?
-
-  /// Which pool this club is assessed in. Nullable because a club can be added
-  /// to a cycle before the CDU has drawn the pools up.
-  poolId String?
-  pool   Pool?   @relation(fields: [poolId], references: [id], onDelete: SetNull)
-
-  /// Which set of line items this club is assessed on. Null falls back to the
-  /// first tier, so a club added before tiers are set up is still assessable.
-  tierId String?
-  tier   Tier?   @relation(fields: [tierId], references: [id], onDelete: SetNull)
-
-  staff          StaffMember[]
-  scores         AssessorScore[]
-  finalScores    FinalScore[]
-  nonNegotiables NonNegotiableResult[]
-  metrics        ClubMetric[]
-  areaNotes      AreaNote[]
-  review         ReviewRequest?
-  structure      StructureEntry[]
-
-  @@unique([clubId, cycleId])
-  @@index([cycleId])
-  @@index([status])
-  @@index([poolId])
-  @@index([tierId])
-}
-
-/// An assessment tier. Tier 2 clubs are assessed on a subset of the same line
-/// items Tier 1 clubs are — same codes, same wording, fewer of them — so a
-/// club's maximum points depend on its tier, and the tier has to be part of the
-/// data rather than a label on the club.
-model Tier {
-  id       String @id @default(cuid())
-  code     String @unique
-  name     String
-  position Int    @default(0)
-
-  /// Points available for Technical Qualifications at this tier, overriding the
-  /// cycle's figure. A Tier 2 club fields fewer teams and is assessed on fewer
-  /// line items, so holding Technical at the Tier 1 maximum would make it 44% of
-  /// their rating instead of a quarter. FQ derives the real figure from a table
-  /// of team profiles; this is the same idea, per tier.
-  technicalMaxPoints Int?
-
-  criteria    Criterion[]
-  assessments ClubAssessment[]
-  clubs       Club[]
-}
-
-/// A group of clubs assessed together within a cycle.
-///
-/// A pool is the unit an assessor is given: they take one criterion across
-/// every club in one pool. Pools are per-cycle because clubs move between them
-/// year to year.
-model Pool {
-  id       String @id @default(cuid())
-  cycleId  String
-  cycle    Cycle  @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  /// "A", "B", "C".
-  name     String
-  position Int    @default(0)
-
-  assessments ClubAssessment[]
-  assignments CriterionAssignment[]
-
-  @@unique([cycleId, name])
-}
-
-/// Assigns an assessor one criterion across every club in one pool.
-///
-/// This is Football Queensland's "vertical" assessment, and it is the whole
-/// point: one person applies one criterion to twelve clubs in a sitting, which
-/// is what makes the standard consistent between them. Assigning an assessor a
-/// club and asking them to score forty different criteria produces the opposite
-/// — forty standards, each applied once.
-///
-/// `slot` is 1, 2 or 3. Slots 1 and 2 assess independently; slot 3 exists only
-/// to break a disagreement between them, so it is normally empty.
-model CriterionAssignment {
-  id          String    @id @default(cuid())
-  poolId      String
-  pool        Pool      @relation(fields: [poolId], references: [id], onDelete: Cascade)
-  criterionId String
-  criterion   Criterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
-  assessorId  String
-  assessor    User      @relation("CriterionAssignments", fields: [assessorId], references: [id], onDelete: Cascade)
-  slot        Int       @default(1)
-  createdAt   DateTime  @default(now())
-  /// Set when the assessor declares this line item finished across the pool.
-  submittedAt DateTime?
-
-  /// One assessor per slot…
-  @@unique([poolId, criterionId, slot])
-  /// …and nobody assessing the same line item twice.
-  @@unique([poolId, criterionId, assessorId])
-  @@index([assessorId])
-  @@index([criterionId])
-}
-
-/**
- * ------------------------------ Domain 1: Technical Qualifications --------
- */
-
-enum QualificationStream {
-  OUTFIELD
-  GOALKEEPING
-  /// Community/grassroots certificates, which count in any role but score low.
-  COMMUNITY
-}
-
-/// The qualification ladder, AFC Pro Diploma down to grassroots certificates.
-///
-/// A table rather than an enum: FQ revises the pathway (and what each rung is
-/// worth) more often than the app ships, and the CDU needs to see the point
-/// values as a rubric.
-model Qualification {
-  id       String              @id @default(cuid())
-  code     String              @unique
-  label    String
-  /// Points for holding this as the staff member's highest qualification.
-  points   Int
-  stream   QualificationStream @default(OUTFIELD)
-  position Int                 @default(0)
-  active   Boolean             @default(true)
-
-  staff StaffMember[]
-}
-
-enum StaffRole {
-  TECHNICAL_DIRECTOR
-  HEAD_OF_YOUTH_ACADEMY
-  SENIOR_HEAD_COACH
-  YOUTH_HEAD_COACH
-  JUNIOR_COACH
-  GOALKEEPING_COACH
-  FEMALE_PROGRAM_LEAD
-  PLAYER_DEVELOPMENT_OFFICER
-  STRENGTH_AND_CONDITIONING
-  MINIROOS_COORDINATOR
-}
-
-enum EmploymentType {
-  FULL_TIME
-  PART_TIME
-  CONTRACT
-  VOLUNTEER
-}
-
-enum StaffGender {
-  FEMALE
-  MALE
-  OTHER
-  UNDISCLOSED
-}
-
-/// A member of a club's technical staff, as declared for one cycle.
-///
-/// Attached to the assessment rather than to the club: qualifications, hours
-/// and personnel all change year to year, and each year's rating has to stay
-/// reproducible from the record that was actually assessed.
-model StaffMember {
-  id              String         @id @default(cuid())
-  assessmentId    String
-  assessment      ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  name            String
-  email           String?
-  staffRole       StaffRole
-  qualificationId String?
-  qualification   Qualification? @relation(fields: [qualificationId], references: [id], onDelete: SetNull)
-  yearsExperience Int            @default(0)
-  employment      EmploymentType @default(VOLUNTEER)
-  gender          StaffGender    @default(UNDISCLOSED)
-  /// Working with Children Check. Queensland law, and a Non-Negotiable.
-  blueCard        Boolean        @default(false)
-  blueCardExpiry  DateTime?
-  notes           String?
-  createdAt       DateTime       @default(now())
-
-  certificates Upload[] @relation("StaffCertificates")
-
-  @@index([assessmentId])
-}
-
-/**
- * ------------------- Domains 2-4: Planning, Delivery, Outcomes ------------
- */
-
-enum Domain {
-  TECHNICAL
-  PLANNING
-  DELIVERY
-  OUTCOMES
-}
-
-enum AssessmentMode {
-  /// Scored from documents the club submits. Assessed off-site.
-  EVIDENCE
-  /// Scored from what an assessor sees at training or on match day.
-  OBSERVATION
-}
-
-/// One scored criterion — a "line item" in FQ's language. Assessors don't award
-/// a score directly: they tick the evidence points they saw, and the count maps
-/// to a band.
-model Criterion {
-  id                  String         @id @default(cuid())
-  domain              Domain
-  code                String         @unique
-  title               String
-  description         String?
-  /// Evidence-based items and observation-based items run on separate
-  /// timetables and are assessed by different people, so the distinction has to
-  /// survive into the data rather than living in someone's spreadsheet.
-  mode                AssessmentMode @default(EVIDENCE)
-  /// The macro-area this item is grouped under within its domain. FQ's report
-  /// is structured around these: each carries its own subtotal, its own grade
-  /// and its own paragraph of feedback.
-  area                String?
-  /// Which tiers are assessed on this item.
-  tiers               Tier[]
-  /// True while the evidence points are this project's wording rather than
-  /// Football Queensland's. Surfaced in the app so nobody mistakes a placeholder
-  /// for the real rubric.
-  evidenceProvisional Boolean        @default(false)
-  /// Points multiplier. On Football Queensland's scale this is 4, 6, 8 or 10 —
-  /// a line item is worth `maxScore * weight` points towards its domain.
-  weight              Int            @default(6)
-  position            Int            @default(0)
-  active              Boolean        @default(true)
-
-  /// The top of this item's scale. Usually 3; a few go to 4, which is why it
-  /// can't be a constant — FQ's D8 awards 4 for 9-10 evidence points met and
-  /// carries the heaviest weighting in Delivery, so capping it at 3 would
-  /// quietly remove the highest-value mark in the domain.
-  maxScore Int @default(3)
-
-  /// Minimum evidence points met to earn each band. Seeded from the number of
-  /// sub-criteria but explicit, so the CDU can make one item harder than
-  /// another without a code change. fourStarAt is null unless maxScore is 4.
-  oneStarAt   Int  @default(1)
-  twoStarAt   Int  @default(2)
-  threeStarAt Int  @default(3)
-  fourStarAt  Int?
-
-  subCriteria SubCriterion[]
-  scores      AssessorScore[]
-  finalScores FinalScore[]
-  assignments CriterionAssignment[]
-  reviewItems ReviewItem[]
-
-  @@index([domain])
-}
-
-/// A single evidence point under a criterion — the thing an assessor ticks.
-model SubCriterion {
-  id          String    @id @default(cuid())
-  criterionId String
-  criterion   Criterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
-  text        String
-  position    Int       @default(0)
-
-  evidence ScoreEvidence[]
-
-  @@index([criterionId])
-}
-
-/// One assessor's score for one criterion on one assessment.
-model AssessorScore {
-  id           String         @id @default(cuid())
-  assessmentId String
-  assessment   ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  assessorId   String
-  assessor     User           @relation("AssessorScores", fields: [assessorId], references: [id], onDelete: Cascade)
-  criterionId  String
-  criterion    Criterion      @relation(fields: [criterionId], references: [id], onDelete: Cascade)
-
-  /// Derived from the ticked sub-criteria and stored, so that re-tuning a
-  /// criterion's thresholds later doesn't rewrite what an assessor awarded.
-  stars     Int      @default(0)
-  comment   String?
-  updatedAt DateTime @updatedAt
-
-  evidence ScoreEvidence[]
-
-  @@unique([assessmentId, assessorId, criterionId])
-  @@index([assessmentId])
-  @@index([assessorId])
-}
-
-/// A sub-criterion an assessor marked as met. Absence means not met, so only
-/// positives are stored.
-model ScoreEvidence {
-  id             String        @id @default(cuid())
-  scoreId        String
-  score          AssessorScore @relation(fields: [scoreId], references: [id], onDelete: Cascade)
-  subCriterionId String
-  subCriterion   SubCriterion  @relation(fields: [subCriterionId], references: [id], onDelete: Cascade)
-
-  @@unique([scoreId, subCriterionId])
-  @@index([subCriterionId])
-}
-
-/// The reconciled score for a criterion — what actually counts. Written by the
-/// CDU during reconciliation, either accepting a consensus or resolving a split.
-model FinalScore {
-  id           String         @id @default(cuid())
-  assessmentId String
-  assessment   ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  criterionId  String
-  criterion    Criterion      @relation(fields: [criterionId], references: [id], onDelete: Cascade)
-  stars        Int
-  /// Required when the CDU departs from what the assessors agreed on.
-  rationale    String?
-  resolvedById String?
-  resolvedBy   User?          @relation("ScoreResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
-  resolvedAt   DateTime       @default(now())
-
-  @@unique([assessmentId, criterionId])
-  @@index([assessmentId])
-}
-
-/**
- * ------------------------------- Non-Negotiables --------------------------
- */
-
-/// One of the nine mandatory eligibility checks.
-/// How a Non-Negotiable bears on the result. FQ's nine are not one uniform
-/// pass/fail: six are documents that are either there or not, and three set a
-/// bar that rises with the shield being sought.
-enum NonNegotiableKind {
-  /// Pass or fail. Miss one and no shield can be confirmed at all, whatever the
-  /// club scored — "no assessment score can be elevated to 'Confirmed' status
-  /// while non-negotiable documents are missing or incomplete".
-  GATE
-  /// A different bar for each shield level. Failing the Gold bar does not make
-  /// a club ineligible; it caps them at the level they did meet. FQ phases
-  /// these in over four years, so a Bronze club is not failed for lacking the
-  /// staffing a Gold club needs.
-  SHIELD_THRESHOLD
-}
-
-model NonNegotiable {
-  id             String            @id @default(cuid())
-  code           String            @unique
-  title          String
-  description    String
-  /// What the club has to produce to satisfy it.
-  evidenceHint   String?
-  kind           NonNegotiableKind @default(GATE)
-  /// How FQ collects it, e.g. "Electronic submission & CDA check".
-  format         String?
-  /// For SHIELD_THRESHOLD checks: what each shield level requires, in prose.
-  /// Free text because FQ restates these each year in the Info Pack and the
-  /// wording is doing the work, not a machine-readable rule.
-  shieldGuidance String?
-  position       Int               @default(0)
-  active         Boolean           @default(true)
-
-  results NonNegotiableResult[]
-}
-
-enum NonNegotiableVerdict {
-  /// Not yet verified by the CDU.
-  PENDING
-  PASS
-  FAIL
-
-  /// Shield Threshold standards only. FQ's third verdict: the club has not met
-  /// the bar, but keeps its level this season on the understanding that it will
-  /// by the next one.
-  ///
-  /// It is bounded, and the bounds are the whole point — "clubs can only be on
-  /// notice for the same line item for one season and no more than one line
-  /// item in a year". An on-notice verdict outside those bounds is repeated
-  /// non-compliance, and reads as a failure. See checkEligibility.
-  ON_NOTICE
-}
-
-/// A club's declaration against one Non-Negotiable, and the CDU's verdict.
-///
-/// The club's self-report and the CDU's verdict are separate fields on purpose:
-/// a club claiming compliance is evidence, not a decision, and the gap between
-/// the two is exactly what the CDU is checking.
-model NonNegotiableResult {
-  id               String               @id @default(cuid())
-  assessmentId     String
-  assessment       ClubAssessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  nonNegotiableId  String
-  nonNegotiable    NonNegotiable        @relation(fields: [nonNegotiableId], references: [id], onDelete: Cascade)
-  /// The club's own answer. Null until they answer it.
-  clubDeclared     Boolean?
-  clubNote         String?
-  verdict          NonNegotiableVerdict @default(PENDING)
-  /// For SHIELD_THRESHOLD checks: the highest shield whose bar this club met.
-  /// Null on a GATE check, and null on a threshold check the CDU hasn't looked
-  /// at yet. NONE means "looked at, met nobody's bar". This is the effective
-  /// level — the one that caps the shield.
-  shieldMet        Shield?
-  /// What the recorded structure actually computes to, for the checks that can
-  /// be computed. Stored alongside rather than instead of `shieldMet` so a
-  /// departure is visible as a departure: FQ's own workbook records a level
-  /// more generous than its rules on sixteen of thirty-three clubs, and the
-  /// portal should make that a decision somebody signed rather than a number
-  /// nobody re-derived.
-  shieldMetDerived Shield?
-  /// Required whenever `shieldMet` departs from `shieldMetDerived`.
-  overrideReason   String?
-  adminNote        String?
-  verifiedById     String?
-  verifiedBy       User?                @relation("NonNegotiableVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
-  verifiedAt       DateTime?
-  updatedAt        DateTime             @updatedAt
-
-  evidence Upload[] @relation("NonNegotiableEvidence")
-
-  @@unique([assessmentId, nonNegotiableId])
-  @@index([assessmentId])
-}
-
-/**
- * --------------------------------- Outcomes data --------------------------
- */
-
-/// The Club Assessment Unit's paragraph of feedback on one macro-area.
-///
-/// FQ's report carries one of these per area — "Talent Identification: the club
-/// has provided clear documents… there is no overview of the LTAD model" — and
-/// it is the part clubs actually act on. A domain-level summary cannot say that,
-/// because the useful sentence is always about a particular area.
-model AreaNote {
-  id           String         @id @default(cuid())
-  assessmentId String
-  assessment   ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  domain       Domain
-  /// Matches Criterion.area. Text rather than a foreign key because an area is a
-  /// grouping in the catalogue, not a row, and the note should survive the last
-  /// criterion in its area being retired.
-  area         String
-  comment      String
-  updatedAt    DateTime       @updatedAt
-  authorId     String?
-  author       User?          @relation("AreaNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-
-  @@unique([assessmentId, domain, area])
-  @@index([assessmentId])
-}
-
-/// A participation figure the club reports, alongside last year's for
-/// comparison. These don't score by themselves — they're the evidence an
-/// assessor reads when scoring the Outcomes criteria, which is why they carry
-/// no weight of their own.
-model ClubMetric {
-  id           String         @id @default(cuid())
-  assessmentId String
-  assessment   ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  /// Stable identifier from the metric catalogue in src/lib/cda/rubric.ts.
-  key          String
-  value        Float?
-  priorValue   Float?
-  note         String?
-
-  @@unique([assessmentId, key])
-}
-
-/**
- * ------------------------------ Review and appeal ---------------------------
- */
-
-/// Where a club's challenge to its preliminary rating has got to.
-enum ReviewStatus {
-  /// Submitted by the club; the Unit has 10 working days.
-  SUBMITTED
-  /// The Unit has responded on every item. The club now has 3 working days to
-  /// appeal to the CEO, after which the rating confirms itself.
-  RESPONDED
-  /// Appealed to the CEO, who has 8 working days.
-  APPEALED
-  /// The CEO has ruled. FQ: "the above process exhausts all review
-  /// opportunities" — there is nowhere further to go from here.
-  APPEAL_DECIDED
-}
-
-/// One club's request to have specific line items re-examined.
-///
-/// One per assessment, enforced by the unique key. Football Queensland's process
-/// is a single round — request, response, optional appeal, done — and allowing a
-/// second request would quietly turn a bounded process into an open one.
-model ReviewRequest {
-  id           String         @id @default(cuid())
-  assessmentId String         @unique
-  assessment   ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  status       ReviewStatus   @default(SUBMITTED)
-
-  submittedAt   DateTime @default(now())
-  submittedById String?
-  submittedBy   User?    @relation("ReviewSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
-
-  /// The Unit's covering feedback, alongside the per-item responses.
-  respondedAt   DateTime?
-  respondedById String?
-  respondedBy   User?     @relation("ReviewResponder", fields: [respondedById], references: [id], onDelete: SetNull)
-  response      String?
-
-  /// The club's grounds for taking it to the CEO.
-  appealedAt DateTime?
-  appeal     String?
-
-  /// The CEO's ruling. Free text because it is one person's decision letter,
-  /// not a structured outcome — the per-item revisions carry the numbers.
-  appealDecidedAt   DateTime?
-  appealDecidedById String?
-  appealDecidedBy   User?     @relation("AppealDecider", fields: [appealDecidedById], references: [id], onDelete: SetNull)
-  appealDecision    String?
-
-  /// The result as it stood when the club asked for the review, so the report
-  /// can show what the review actually moved. Recomputing it later would be
-  /// impossible once the revised scores are in.
-  /// FQ allows one review of the Technical Staff Qualifications score, in both
-  /// tiers. It rides on the request rather than in ReviewItem because there is
-  /// no Criterion behind it — the Technical score is computed from the club's
-  /// staff register, so what a club disputes is how a qualification was read,
-  /// and the remedy is a corrected register that recomputes.
-  technicalRequested Boolean       @default(false)
-  technicalComment   String?
-  technicalOutcome   ReviewOutcome @default(PENDING)
-  technicalResponse  String?
-
-  percentBefore Float?
-  shieldBefore  Shield?
-
-  items ReviewItem[]
-
-  @@index([status])
-}
-
-/// What the Unit did with one line item it was asked to look at again.
-enum ReviewOutcome {
-  /// Not yet answered.
-  PENDING
-  /// Score changed.
-  REVISED
-  /// Score stands. FQ's own word — "revise or preserve the score".
-  PRESERVED
-}
-
-/// One line item a club has asked to have re-examined.
-///
-/// Football Queensland allows at most 4 Planning, 4 Delivery and 2 Outcomes
-/// items. Technical Qualifications is deliberately not reviewable here: it is
-/// computed from the staff register rather than scored by an assessor, so the
-/// remedy for a wrong Technical score is correcting the register, not appealing
-/// a judgement nobody made.
-model ReviewItem {
-  id          String        @id @default(cuid())
-  requestId   String
-  request     ReviewRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  criterionId String
-  criterion   Criterion     @relation(fields: [criterionId], references: [id], onDelete: Cascade)
-
-  /// The club's case. FQ only admits one ground — that relevant evidence was
-  /// missed due to an oversight — so this has to say which evidence and where
-  /// it was.
-  clubComment String
-
-  outcome     ReviewOutcome @default(PENDING)
-  /// The reconciled score before and after. Both stored: the club is entitled
-  /// to see the movement, and the before value is gone once the score is
-  /// rewritten.
-  scoreBefore Int?
-  scoreAfter  Int?
-  /// The Unit's "detailed feedback to the club regarding their request".
-  response    String?
-
-  @@unique([requestId, criterionId])
-  @@index([requestId])
-}
-
-/**
- * ------------------------- Club Structure Standards -------------------------
- * NN7's level is computed, not judged. Football Queensland maintains it in a
- * workbook today: eleven named functions, each recorded from a fixed
- * vocabulary, against a per-shield bar that ratchets year by year. Recomputing
- * their own 2026 sheet from their own requirements tab disagreed on sixteen of
- * thirty-three clubs, always in the club's favour — which is what a column
- * typed by hand next to a rule nobody re-checks looks like.
- */
-
-/// How one organisational function is recorded.
-enum StructureRoleKind {
-  /// Filled or not. Goalkeeping, Wellbeing, Sports Science, Analyst, and the
-  /// two submitted documents.
-  PRESENCE
-  /// Filled, and on what terms. The Technical Director only — FQ requires a
-  /// full-time TD at every shield, so part-time is a distinct answer from
-  /// absent and from present.
-  EMPLOYMENT
-  /// Filled, and to what qualification. The four Heads whose minimum diploma
-  /// rises with the shield.
-  QUALIFIED
-}
-
-/// What a club recorded against one function.
-///
-/// One vocabulary across all three kinds rather than three enums, because the
-/// answers form a single ladder: absent is worse than present-but-unqualified,
-/// which is worse than a C Diploma. Keeping them together is what lets the
-/// comparison be a number.
-enum RoleStatus {
-  /// Nobody in the role.
-  ABSENT
-  /// In post. The answer for a PRESENCE function.
-  PRESENT
-  /// EMPLOYMENT only.
-  PART_TIME
-  FULL_TIME
-  /// QUALIFIED: in post, but below the minimum diploma for any shield.
-  NOT_MIN_QUAL
-  C_DIPLOMA
-  /// FQ counts enrolment towards the B Diploma as holding it — "hold or are
-  /// enrolled in a min. B Diploma".
-  ENROLLED_B
-  B_DIPLOMA_PLUS
-}
-
-/// One of Football Queensland's organisational functions.
-model StructureRole {
-  id       String            @id @default(cuid())
-  code     String            @unique
-  label    String
-  kind     StructureRoleKind @default(PRESENCE)
-  /// False for the two submitted documents, which are required at every shield
-  /// but are not one of the eleven functions the coverage count is drawn from.
-  counts   Boolean           @default(true)
-  position Int               @default(0)
-  active   Boolean           @default(true)
-
-  entries      StructureEntry[]
-  requirements StructureRoleRequirement[]
-}
-
-/// The bar for one shield in one cycle.
-///
-/// Per cycle because FQ phases it in: 8 of 11 functions for Gold in 2026, 9 in
-/// 2027, all 11 in 2028. A new year is a data change here, not a code change.
-model StructureStandard {
-  id                String @id @default(cuid())
-  cycleId           String
-  cycle             Cycle  @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  shield            Shield
-  /// How many of the counting functions must be filled.
-  functionsRequired Int    @default(0)
-
-  roles StructureRoleRequirement[]
-
-  @@unique([cycleId, shield])
-}
-
-/// What one shield demands of one function, over and above being counted.
-model StructureRoleRequirement {
-  id              String            @id @default(cuid())
-  standardId      String
-  standard        StructureStandard @relation(fields: [standardId], references: [id], onDelete: Cascade)
-  roleId          String
-  role            StructureRole     @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  /// Mandatory at this shield regardless of the coverage count.
-  required        Boolean           @default(false)
-  /// 0 = no qualification requirement. 1 = C Diploma. 2 = B Diploma or
-  /// enrolled. Stored as a level rather than a RoleStatus because the test is
-  /// "at least", and two different statuses satisfy level 2.
-  minQualLevel    Int               @default(0)
-  /// EMPLOYMENT roles only: part-time doesn't satisfy this shield.
-  requireFullTime Boolean           @default(false)
-
-  @@unique([standardId, roleId])
-}
-
-/// What one club recorded against one function.
-model StructureEntry {
-  id           String         @id @default(cuid())
-  assessmentId String
-  assessment   ClubAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  roleId       String
-  role         StructureRole  @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  status       RoleStatus     @default(ABSENT)
-  /// Who holds it. Not scored — it is what makes the Unit's check possible.
-  holderName   String?
-  note         String?
-  updatedAt    DateTime       @updatedAt
-
-  @@unique([assessmentId, roleId])
-  @@index([assessmentId])
 }

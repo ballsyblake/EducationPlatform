@@ -1,10 +1,6 @@
 # Render blueprint — free tier.
 #
-# One service, two products: Coach Education at /dashboard and the Club
-# Development & Assessment portal at /cda. They share this deployment, the
-# database and the account system, so there is nothing extra to configure for
-# the CDA portal — no new environment variables, and the rubric catalogue seeds
-# itself on boot.
+# One service: Coach Education at /dashboard.
 #
 # In the Render dashboard: New → Blueprint, point it at this repo, and fill in
 # the env vars marked `sync: false` when prompted.
@@ -17,9 +13,9 @@
 # wake them. Everything else behaves normally.
 services:
   - type: web
-    # Render matches services by name, so this stays `coach-lms` even though the
-    # app now serves both products. Renaming it here would orphan the running
-    # service and stand up a new one at a different URL.
+    # Render matches services by name, so this stays `coach-lms`. Renaming it
+    # here would orphan the running service and stand up a new one at a
+    # different URL.
     name: coach-lms
     runtime: docker
     dockerfilePath: ./Dockerfile
@@ -30,10 +26,6 @@ services:
     envVars:
       # Comma-separated addresses granted admin access on boot. They sign in
       # with ADMIN_PASSWORD_HASH below; nothing is printed to these logs.
-      #
-      # These accounts are admins of both products, and the CDA portal has no
-      # other way in on a fresh deploy: club and assessor accounts are created
-      # from /cda/cdu, which only an admin can reach.
       - key: ADMIN_EMAILS
         sync: false
 
@@ -77,31 +69,17 @@ services:
       - key: NEXT_PUBLIC_FQ_LOGO
         value: /brand/fq-logo-horizontal.png
 
-      # Set to "1" to load Football Queensland's 2026 season on the next boot:
-      # 48 clubs, three pools, 243 allocations, 2,948 assessor scores, 1,360
-      # agreed scores and 52 ambassador portfolios, from the workbooks FQ
-      # supplied.
-      #
-      # Here because the free plan has no shell, so there is no other way to run
-      # a one-off script against the database. Add it, save (which redeploys),
-      # watch the logs for "[season] imported in Ns", then remove it.
-      #
-      # The import runs in the background alongside the web server, so the
-      # deploy goes live immediately and the season lands a minute or so later.
-      # Until it does, the portal shows whatever has arrived so far.
-      #
-      # Safe to leave set by accident: the import records that it ran and skips
-      # itself on every boot afterwards. It locks and publishes nothing.
-      - key: FQ_IMPORT_2026
-        sync: false
-
       # Set to "1" to load the 2026 B Diploma registers on the next boot: three
       # courses, 27 delivery days, 87 coaches with their attendance in hours,
       # 11 course staff and 90 assessed practical deliveries, from the three
       # register workbooks FQ supplied.
       #
-      # Same shape as FQ_IMPORT_2026 and for the same reason — no shell on the
-      # free plan. Add it, save (which redeploys), watch the logs for
+      # Here because the free plan has no shell, so there is no other way to
+      # run a one-off script against the database. The import runs in the
+      # background alongside the web server, so the deploy goes live
+      # immediately and the registers land a minute or so later.
+      #
+      # Add it, save (which redeploys), watch the logs for
       # "[courses] imported in Ns", then remove it.
       #
       # Safe to leave set by accident: it records that it ran and skips itself
@@ -119,7 +97,7 @@ services:
       # Diplomas and the 2026 C Diplomas, as a case each with its educator,
       # deadline and history.
       #
-      # Unlike the two above, its data is NOT in the image. The register holds
+      # Unlike the one above, its data is NOT in the image. The register holds
       # real addresses, so it is not committed: upload the extract as a Secret
       # File and point SUPPORT_DATA_FILE at it. Without the file the import
       # logs that it cannot find one and leaves the site alone.
@@ -141,10 +119,8 @@ services:
       # importer created as admins. Set it to "1", save, wait for the deploy,
       # read the [teams] lines in the log, then remove it.
       #
-      # Until Admin and the Club Development Unit were separated, that role
-      # carried every club's assessment with it, so these accounts have had
-      # more access than the job needs. It demotes them to Educator, which is
-      # what running a course actually is, and clears the Unit grant with it.
+      # Admin is the whole program; running one course is not. It demotes them
+      # to Educator, which is what running a course actually is.
       #
       # ADMIN_EMAILS is the only thing protecting a real admin from this, so
       # make sure every address that should stay an admin is in it before you

@@ -1,24 +1,24 @@
 # Football Queensland platform
 
-Two products for association football in Queensland, in one deployment:
+**[Coach Education](#coach-education)** for association football in Queensland:
+a Canvas-style learning platform. Coach educators post coursework; coaches
+complete assignments, take quizzes, and get feedback. It also carries the AFC/FA
+diploma delivery — the attendance register, the delivery assessments, the coach
+register and the Word forms FQ sends out.
 
-- **[Coach Education](#coach-education)** — a Canvas-style learning platform.
-  Coach educators post coursework; coaches complete assignments, take quizzes,
-  and get feedback.
-- **[Club Development & Assessment](#club-development--assessment-cda)** — the
-  CDA Portal. Football Queensland rates each affiliated club once a year across
-  four domains and awards a shield.
+This deployment also carried the **Club Development & Assessment** portal at
+`/cda`, Football Queensland's annual club rating and shield, until 2026-12-01.
+It was removed in full; see the git history if it is wanted back.
 
-They share one account system, one database and one deploy. Sign-in is
-passwordless — there are no passwords anywhere in the system — and running it
-needs no email server. See [Signing in](#signing-in).
+Two ways in, and no email server needed to run it. An **admin** signs in with a
+password — one scrypt hash, `ADMIN_PASSWORD_HASH`, shared by every address in
+`ADMIN_EMAILS` — and an **educator** signs in with a single-use link. See
+[Signing in](#signing-in).
 
-An account has exactly one role. `COACH` and `EDUCATOR` belong to Coach
-Education; `CLUB` and `ASSESSOR` belong to the CDA Portal; `ADMIN` runs Coach
-Education and may additionally be put in the **Club Development Unit**, which is
-a grant of its own (`User.cdu`) rather than something admin implies. Signing in
-lands you in whichever product is yours, and a link across appears in the header
-for the accounts that are in both.
+An account has exactly one role: `COACH`, `EDUCATOR` or `ADMIN`. `CLUB` and
+`ASSESSOR` are retired Club Development roles that are still listed in the
+`Role` enum, because rows in the database carry them and Prisma will not read a
+value the enum omits. Nothing issues them and they cannot sign in.
 
 ---
 
@@ -60,7 +60,7 @@ and awards points. Assignment submissions are always graded by a human.
 
 ## Who can do what
 
-Three roles on this side of the app, and only two of them sign in.
+Three roles, and only two of them sign in.
 
 | | Coach | Educator | Admin |
 | --- | --- | --- | --- |
@@ -71,7 +71,6 @@ Three roles on this side of the app, and only two of them sign in.
 | Raise and settle make-up hours, record transfers | | **their courses** | every course |
 | Create, publish, delete a course; author coursework | | | ✓ |
 | Add accounts, change roles, deactivate | | | ✓ |
-| The Club Development portal | | | only with the `cdu` grant |
 
 **The coach portal is parked.** Handing an account to several hundred external
 coaches was never viable for FQ, so a coach cannot sign in: the login form gives
@@ -105,11 +104,10 @@ redirect to the list.
 and no Dashboard beside it, because the list is their dashboard. Courses and
 Grades & Feedback need an enrolment and the coach portal unparked. The
 course-scoped staff tabs and Manage are an admin's; Manage is the one page that
-explains its own emptiness ("you aren't rostered onto a course yet"). Club
-Development appears on the `cdu` grant.
+explains its own emptiness ("you aren't rostered onto a course yet").
 
-The conditions are all stable properties of the account — enrolled, rostered, in
-the Unit — and never a count of outstanding work. A tab that vanished whenever
+The conditions are all stable properties of the account — enrolled, rostered —
+and never a count of outstanding work. A tab that vanished whenever
 its queue emptied would be worse than a quiet one: an educator would learn where
 their list lives, come back on a clear morning, and find it gone.
 
@@ -133,17 +131,9 @@ Being staff is not the same as being staff *here*: `requireStaff()` gets you
 through the door and `assertCourseStaff(user, courseId)` gets you into the room,
 and every action that writes a mark, a grade, a rating or a case calls both.
 Educators are exactly the people who assess coaches, so the importer now creates
-a course team as `EDUCATOR` — it used to create them as `ADMIN`, which also
-handed each of them every club's assessment in the other product.
-
-**The Club Development Unit** is `User.cdu`, granted from the Staff page on an
-admin and nowhere else. It used to be `role === "ADMIN"`, so promoting an
-educator in Coach Education silently gave them the entire Unit. Revoking it ends
-their sessions, because access withdrawn at the next sign-out is not withdrawn.
-The last active Unit member cannot be removed, demoted or deactivated from the
-Staff page: somebody has to be able to run the cycle, and an empty Unit can only
-be refilled from inside the Unit. `ADMIN_EMAILS` is the way back in either way —
-`bootstrap-admin` grants the Unit as well as the role, on every boot.
+a course team as `EDUCATOR` — it used to create them as `ADMIN`, which while
+this deployment also carried Club Development handed each of them every club's
+assessment too.
 
 ## The attendance register
 
@@ -270,9 +260,8 @@ gives them names; **Who's who** on the same page gives them faces.
   `/account`. Staff because it is taken on the day by the educator running the
   course; the coach because it is their likeness.
 - **Who can see it**: the same two. `canAccessUpload` returns 404 to every other
-  coach, and to the Club Development portal's assessors and club administrators —
-  checked before any other rule, so a photo can never fall through to a rule
-  written for a different kind of file.
+  coach — checked before any other rule, so a photo can never fall through to a
+  rule written for a different kind of file.
 - **Removing it** is a button on the register and on the coach's own account
   page, and it deletes the bytes rather than just unlinking them.
 
@@ -614,8 +603,8 @@ npm run courses:import -- --yes       # do it
 
 Reads `prisma/data/b-diploma-2026.json` — three 2026 B Diploma registers,
 extracted from FQ's spreadsheets by `scripts/extract-b-diploma-2026.py`. Two
-steps rather than one, matching `cda:import-2026`: the registers are the coach
-education team's working documents and will change shape next intake, while the
+steps rather than one: the registers are the coach education team's working
+documents and will change shape next intake, while the
 JSON is a flat record of one intake that can be reviewed, diffed and re-imported
 without Excel in the loop. Re-run the extractor when the registers move:
 
@@ -637,11 +626,11 @@ saving redeploys, and `docker-entrypoint.sh` runs the import in the background
 *beside* the web server rather than in front of it. Watch the logs for
 `[courses] imported in Ns`, then remove the variable.
 
-Beside, not before, because an import that holds up the port costs the deploy:
-the CDA season's first run against the hosted database took over fourteen
-minutes, the host stopped scanning for an open port after five, and the deploy
-was killed with the season half-loaded. Nothing about either import is a
-prerequisite for serving.
+Beside, not before, because an import that holds up the port costs the deploy.
+The club development season import learned that: its first run against the
+hosted database took over fourteen minutes, the host stopped scanning for an
+open port after five, and the deploy was killed half-loaded. Nothing about an
+import is a prerequisite for serving.
 
 Two guards, because a data import that runs itself is worth being careful with.
 The variable arms it; a row in `Meta` disarms it permanently once it succeeds,
@@ -649,8 +638,6 @@ so a variable left set costs one query per boot rather than the whole import
 again. Failure writes no marker, so fixing the cause and redeploying retries.
 `B_DIPLOMA_IMPORT_2026=force` re-runs over a completed import — for when a fix
 to the importer needs applying to a database that already ran it.
-
-`FQ_IMPORT_2026` does the same for the Club Development season.
 
 ## Loading the post-course support register
 
@@ -713,122 +700,6 @@ address is rewritten to `first.last@example.com`. Nothing in the file can mail a
 real person. It is still real people's assessment history, so the import is a
 deliberate command and never runs at boot or on deploy.
 
-
----
-
-# Club Development & Assessment (CDA)
-
-Football Queensland assesses affiliated clubs each year to determine how well
-they develop players and operate as a football organisation. Clubs are rated
-across four domains and awarded a shield — Bronze, Silver, Gold or Platinum.
-
-## The rating
-
-| Domain                       | Default weight | How it is scored                                                            |
-| ---------------------------- | -------------- | --------------------------------------------------------------------------- |
-| **Technical Qualifications** | 30%            | From the club's staff register — qualification, experience, employment type |
-| **Planning**                 | 20%            | 13 criteria scored by assessors                                             |
-| **Delivery**                 | 30%            | 14 criteria scored by assessors                                             |
-| **Outcomes**                 | 20%            | 13 criteria scored by assessors                                             |
-
-Forty criteria across the three assessed domains, each carrying 163 evidence
-points between them. An assessor never awards a star directly: they tick the
-evidence points they saw, and the count maps to a 0–3 star band whose
-thresholds are shown beside it. Stars are recomputed server-side on save and
-never read from the form.
-
-**Non-Negotiables.** Nine mandatory checks — a qualified Technical Director,
-Blue Card compliance, female coaching presence, minimum coaching ratios, all
-players registered, governance and AGM, member protection, insurance and
-facilities, and financial standing with FQ. Failing any one means no shield at
-all, whatever the score. An unverified check counts against eligibility exactly
-as a failure does: a shield awarded on unchecked evidence is the outcome the
-gate exists to prevent.
-
-Weights and shield thresholds are stored **per cycle**, so re-tuning next year's
-rubric cannot change what a club was awarded in a year already published. The
-full rubric is visible in the app at `/cda/cdu/rubric`.
-
-## The three roles
-
-**Club.** The club's designated administrator. Enters the technical staff
-register, declares the nine Non-Negotiables, reports participation figures, and
-submits. Sees only their own club, and only their shield, overall percentage,
-four domain scores and Non-Negotiable verdicts — no weights, no thresholds, no
-criterion-level stars, no assessor names.
-
-**Assessor.** Scores the clubs assigned to them, up to three assessors per club.
-Sees only their own scores, never the other assessors' — three independent
-judgements is the point, and one visible score anchors the next two. Has
-read-only access to everything the club submitted, so Outcomes can be scored
-against the club's own figures.
-
-**Admin / CDU.** Football Queensland's Club Development Unit. Manages clubs,
-the assessor pool and the cycle; verifies Non-Negotiables; reconciles the
-assessors into one score; locks and releases the rating.
-
-## The flow
-
-1. Club enters staff, metrics and Non-Negotiable declarations, then submits.
-2. Up to three assessors score Planning, Delivery and Outcomes independently.
-3. When the last assessor submits, the club moves to reconciliation on its own.
-4. The CDU accepts everything the assessors agreed on in one action, then works
-   through what is actually split. Each row pre-selects the median; departing
-   from it asks for a rationale.
-5. Locking computes the weighted total, determines the shield, applies the
-   Non-Negotiable gate, and **freezes** all of it onto the assessment row.
-6. Releasing makes the rating visible to the club.
-
-Before the lock every view recomputes live, which keeps the CDU's in-flight
-picture honest. After it, the frozen columns are read back — so a criterion
-reworded next March cannot move a rating a club was given in June. Unlocking
-clears the frozen columns rather than leaving a stale result beside a live one.
-
-## Trying it
-
-```bash
-npm run cda:seed     # catalogue + six demo clubs at every stage of the flow
-```
-
-| Email                            | Role                                              |
-| -------------------------------- | ------------------------------------------------- |
-| `head.coach@example.com`         | Admin / CDU — the whole cycle                     |
-| `admin@cityside.example.com`     | Club — Brisbane Cityside, rated Gold              |
-| `admin@rockycentral.example.com` | Club — Rockhampton, ineligible on two checks      |
-| `admin@tropics.example.com`      | Club — Cairns, still entering data                |
-| `a.baptiste@fq.example.com`      | Assessor — five clubs, one part-scored            |
-| `n.calloway@fq.example.com`      | Assessor — two clubs                              |
-
-`npm run cda:catalog` seeds only the rubric — criteria, Non-Negotiables,
-qualification ladder, structure roles and the per-shield structure standards. It
-is additive and never overwrites wording the CDU has since edited, so it is safe
-to run on every deploy, and it is the only thing a deployed instance runs at
-boot. **Demo clubs never reach production**: they need `cda:seed` explicitly.
-
-### Starting clean
-
-```bash
-npm run cda:reset          # shows what would be deleted, does nothing
-npm run cda:reset -- --yes # actually clears it
-```
-
-Clears every club, assessment, score, review, structure entry and portal
-account, then reloads the rubric. Admin accounts, the rubric itself and Coach
-Education are left alone — admins are how anyone gets back in, and the two
-products share a deployment but nothing else.
-
-Pass `--keep-cycles` to empty the clubs out of a season without deleting the
-season. After a reset, sign in as an admin, open a cycle at `/cda/cdu`, add your
-clubs and create an administrator account for each; the sign-in link is shown
-once, on screen, for you to hand over.
-
-### How the assessment works
-
-`docs/how-a-shield-is-awarded.pdf` walks the whole season end to end — the three
-roles and their handoffs, vertical assessment, how points become a shield, the
-two Non-Negotiable mechanisms, and the review and appeal clock. The HTML source
-sits beside it; `node docs/build-pdf.mjs` rebuilds the PDF after an edit, and
-prints what it needs if Playwright isn't installed.
 
 ---
 
@@ -971,7 +842,7 @@ dump yields nothing that can be replayed. Repeated requests for the same
 address are throttled so nobody's inbox can be flooded.
 
 A sign-in link is a bearer credential for as long as it's unused: anyone holding
-it can sign in as that coach. That's the trade-off passwordless makes, and why
+it can sign in as that coach. That is the trade-off a link makes, and why
 admin-issued links are single-use and time-boxed. Send them over a channel you'd
 trust with the account itself.
 
@@ -1140,7 +1011,6 @@ runner refuses to start if an already-applied migration file has been edited.
 | `DATABASE_URL`  | Yes      | Turso `libsql://…` URL, or unset to use a local SQLite file           |
 | `TURSO_AUTH_TOKEN` | Yes\*  | Required whenever `DATABASE_URL` is a hosted URL                     |
 | `MAX_UPLOAD_MB` | –        | Per-file upload cap. Defaults to 10                                  |
-| `FQ_IMPORT_2026` | –       | Set to `1` to load the 2026 CDA season on the next boot; `force` re-runs |
 | `B_DIPLOMA_IMPORT_2026` | – | Set to `1` to load the 2026 B Diploma registers on the next boot; `force` re-runs |
 | `SUPPORT_IMPORT_2026` | –  | Set to `1` to load the post-course support register on the next boot; `force` re-runs |
 | `SUPPORT_DATA_FILE` | –    | Where that register's extract is, e.g. `/etc/secrets/post-course-support.json` |
@@ -1199,9 +1069,7 @@ a hosted database.
 | `npm run db:migrate` | Create and apply a migration (local development)   |
 | `npm run db:deploy`  | Apply pending migrations (SQLite or Turso)         |
 | `npm run db:seed`    | Reset seeded data and reload the sample program    |
-| `npm run cda:catalog` | Seed CDA criteria, Non-Negotiables and qualifications (additive, safe on every deploy) |
-| `npm run cda:seed`   | The catalogue, plus demo clubs, assessors and assessments |
-| `npm run db:reset`   | Drop the database, re-migrate, and re-seed both products |
+| `npm run db:reset`   | Drop the database, re-migrate, and re-seed |
 | `npm run db:studio`  | Browse the database in Prisma Studio               |
 | `npm run bootstrap:admin` | Grant admin access to `ADMIN_EMAILS`; issue a link only if no password is set |
 | `npm run admin:password`  | Read a password from stdin and print the `ADMIN_PASSWORD_HASH` to set |
@@ -1230,11 +1098,8 @@ The one SQLite-specific workaround in application code is in
 
 ```
 prisma/
-  schema.prisma        Data model for both products
+  schema.prisma        The data model
   seed.ts              Sample coaches, courses, and graded history
-  cda-catalog.ts       The FQ rubric as shipped: 40 criteria, 9 Non-Negotiables,
-                       the AFC/FA qualification ladder
-  cda-seed.ts          Catalogue seeding (additive) and demo clubs (destructive)
 src/
   app/
     login/             Sign-in link request
@@ -1248,11 +1113,6 @@ src/
       grades/          Score and feedback history
       admin/           Courses, coaches, quiz builder, grading queue, hours,
                        progress, staff
-    (cda)/cda/         Club Development & Assessment
-      club/            Staff register, Non-Negotiables, participation, rating
-      assess/          An assessor's clubs and the scoring screen
-      cdu/             Cycle board, clubs, assessors, rubric,
-                       reconciliation, lock and release
     api/files/[id]/    Authorization-checked file streaming
   lib/
     auth.ts            Sign-in links, sliding sessions, role guards
@@ -1267,19 +1127,13 @@ src/
     delivery-rubric.ts FA's assessor guide: six areas out of 18, per diploma
     uploads.ts         File validation, database-backed storage, photo caps
     adapter.ts         Picks SQLite or Turso from DATABASE_URL
-    cda/
-      rubric.ts        Role weights, points, star thresholds — the fixed rubric
-      scoring.ts       Pure scoring: domains, shield, eligibility, agreement
-      assessment.ts    Assembles an assessment; freezes the result at lock
-      access.ts        Club / assessor / CDU authorization
 scripts/
   migrate.ts           Applies pending migrations to SQLite or Turso
   bootstrap-admin.ts   Ensures ADMIN_EMAILS can sign in
   admin-password.ts    Hashes a password into ADMIN_PASSWORD_HASH
-  seed-cda.ts          Seeds the CDA catalogue, optionally with demo data
 ```
 
-`src/lib/cda/scoring.ts` touches no database — it takes plain rows and returns
-plain results. That is what makes the rubric testable, and what lets the
-reconciliation screen show the total a criterion *would* produce before
-anything is written down.
+`attendance.ts`, `support-rubric.ts` and `delivery-rubric.ts` touch no database
+— they take plain rows and return plain results. That is what makes the rubrics
+testable, and what lets a form show the total a set of marks *would* produce
+before anything is written down.

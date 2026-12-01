@@ -152,8 +152,7 @@ approximations of it. **Keep database access out of them.**
 - **Work in hand is exempt from that.** A booked session or a delivery sitting
   with an educator for write-up stays on its own stage past the deadline: that
   is the educator's clock to answer for, and calling it lapsed blames the coach
-  for somebody else's backlog. Same rule `cda/review.ts` applies to the Unit's
-  own overdue response.
+  for somebody else's backlog.
 - **Cohorts is a row per course; Coaches is a row per enrolment.** They answer
   the two halves of the same question — which cohort still owes something, and
   which coach is short — and neither is a filter of the other. Cohorts replaced
