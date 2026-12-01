@@ -1,12 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/brand";
 import { NavLinks, type NavLink } from "@/components/nav";
 import {
   coachPortalEnabled,
   isAdmin,
-  isCdaRole,
-  isCdu,
   isEducator,
   isStaff,
   requireUser,
@@ -91,16 +88,6 @@ const STAFF_LINK: NavLink = { href: "/admin/people", label: "Staff" };
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
 
-  // A club administrator or an assessor has a valid account for the other
-  // product in this instance, not this one. Sending them on beats showing them
-  // a coach dashboard with nothing on it.
-  //
-  // Asked as "is this the other product's account", not as "is their home page
-  // somewhere else": an educator's home is now `/educator`, which is inside
-  // this layout, and testing the path would have redirected them to a page that
-  // redirects them again.
-  if (isCdaRole(user)) redirect("/cda");
-
   // Both are the coach's own view of the app, so neither is worth a query while
   // that view is parked.
   const [enrolments, cases] = coachPortalEnabled()
@@ -146,27 +133,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <BrandLogo variant="light" />
           </Link>
 
-          <div className="order-3 flex w-full items-center gap-2 md:order-2 md:w-auto md:flex-1">
-            <div className="min-w-0 flex-1">
-              <NavLinks links={links} />
-            </div>
-
-            {/* The only way into the club development portal from this side, so
-                it sits with the navigation and is never hidden at any width.
-                Outlined rather than filled: it leaves this product entirely
-                rather than moving between pages within it.
-
-                Shown on the Club Development Unit grant, not on being an admin.
-                An admin who runs coach education and was never put in the Unit
-                has no business there and is not offered the door. */}
-            {isCdu(user) && (
-              <Link
-                href="/cda"
-                className="shrink-0 rounded-lg border border-white/40 px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white hover:bg-maroon-700"
-              >
-                Club Development →
-              </Link>
-            )}
+          <div className="order-3 w-full min-w-0 md:order-2 md:w-auto md:flex-1">
+            <NavLinks links={links} />
           </div>
 
           <div className="order-2 ml-auto flex items-center gap-3 md:order-3">

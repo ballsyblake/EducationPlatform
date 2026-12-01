@@ -1,11 +1,16 @@
 # Working on this repository
 
-Two products for association football in Queensland, in one deployment:
+**Coach Education** for association football in Queensland, at `/dashboard` —
+an LMS plus AFC/FA diploma delivery.
 
-- **Coach Education** at `/dashboard` — an LMS plus AFC/FA diploma delivery
-- **Club Development & Assessment** at `/cda` — the annual club rating and shield
-
-They share one account system, one database and one deploy, and nothing else.
+This deployment also carried **Club Development & Assessment** at `/cda`, the
+annual club rating and shield, until 2026-12-01. All of it was removed: the
+routes, the libraries, the components, the seeds, the FQ season dataset,
+thirteen Prisma models and, in
+`prisma/migrations/20261201030000_drop_club_development`, the twenty-six tables
+behind them. The code is in the history; the data is not, and that was
+deliberate. One thing it left behind is noted below — the retired `CLUB` and
+`ASSESSOR` role values, which the accounts still carry.
 
 `README.md` is thorough and current. **Read it before asking about anything it
 covers** — the rubrics, the scoring model, the deployment, the roles. This file
@@ -49,7 +54,7 @@ Every one of these cost somebody an afternoon. They are not hypothetical.
    btn-primary` silently does nothing. Repeat the utilities.
 9. **A client-level Prisma `omit` keeps file blobs out of list queries.** Don't
    remove it and don't select `Upload.data` in a list.
-10. **Nothing slow before the port opens.** The CDA season import once ran
+10. **Nothing slow before the port opens.** The club development season import once ran
     inside boot, took fourteen minutes against the hosted database, and the host
     killed the deploy after five. Long work runs *beside* the server from
     `docker-entrypoint.sh`, never in front of it.
@@ -74,13 +79,18 @@ Every one of these cost somebody an afternoon. They are not hypothetical.
     evaluation with *"found object"* and takes the whole page down, not just the
     form. Initial states live in the client component. See
     `src/app/login/login-form.tsx`.
+15. **`User` rows still carry the retired `CLUB` and `ASSESSOR` roles.** The
+    club development tables were dropped on 2026-12-01
+    (`20261201030000_drop_club_development`) — Blake's call, knowing it took 48
+    real clubs and some 2,900 scores with it — but the *accounts* are accounts,
+    not assessments, and they were left alone. SQLite stores an enum as TEXT
+    and Prisma refuses to read a value the enum does not list, so taking
+    `CLUB` and `ASSESSOR` out of `Role` would make every query that touches one
+    of those rows throw. They stay listed. See the note on `Role` in
+    `prisma/schema.prisma`.
 
 ## Handling the data
 
-- **`prisma/data/fq-2026.json` is real Football Queensland data** — 48 real
-  clubs, 52 named ambassadors with real email addresses, ~2,900 assessment
-  scores. Do not paste it into a reply, publish it, or send it anywhere
-  external.
 - **The coach database workbook is 1,676 real coaches** with live addresses and
   FA numbers, and one of its tabs is a Squadi member export carrying home
   addresses, Working With Children Check numbers and minors. Don't commit it,
@@ -90,10 +100,10 @@ Every one of these cost somebody an afternoon. They are not hypothetical.
 - **`prisma/data/b-diploma-2026.json` holds 87 real coaches' assessment
   history.** Names are real; email addresses are anonymised to
   `first.last@example.com` by the extractor, deliberately.
-- **Neither import runs at boot.** Each is armed by an environment variable
-  (`FQ_IMPORT_2026`, `B_DIPLOMA_IMPORT_2026`) for one boot, and a row in `Meta`
-  stops it running twice. Loading real people's records is a decision somebody
-  takes on purpose.
+- **No import runs at boot.** Each is armed by an environment variable
+  (`B_DIPLOMA_IMPORT_2026`, `SUPPORT_IMPORT_2026`) for one boot, and a row in
+  `Meta` stops it running twice. Loading real people's records is a decision
+  somebody takes on purpose.
 
 ## How work gets verified here
 
@@ -118,8 +128,8 @@ weren't asked about, but finish the task rather than stopping on them.
 
 ## The seams
 
-Three areas. Most changes touch exactly one. **A chat working on one should not
-open the others.**
+Two areas. Most changes touch exactly one. **A chat working on one should not
+open the other.**
 
 ### Coach Education — `src/app/(app)/`
 Courses, coursework, grading, the attendance register, hours and make-ups,
@@ -330,13 +340,7 @@ imported. It went when the route arrived: three copies of one layout is two too
 many, and the register path is import-then-export. It is in the history if that
 path is ever wanted back.
 
-### Club Development — `src/app/(cda)/`
-The cycle, clubs, pools, assessors, scoring, reconciliation, the shield.
-Libraries: `src/lib/cda/`, components in `src/components/cda/`
-Data: `scripts/{extract-fq-2026.py,import-fq-2026.ts,import-season.ts,seed-cda.ts,reset-cda.ts}`
-See `src/app/(cda)/CLAUDE.md`.
-
-### The spine — shared by both
+### The spine
 ```
 prisma/schema.prisma        One schema, one migration history
 src/lib/auth.ts             Sign-in links, the admin password, sessions, guards
@@ -349,7 +353,7 @@ src/lib/uploads.ts          File validation and database-backed storage
 src/lib/format.ts           displayName, dates, initials
 src/components/ui.tsx       Badge, PageHeader, StatTile, EmptyState, ProgressBar
 src/app/(app)/layout.tsx    The coach-education shell and its navigation
-docker-entrypoint.sh        Boot order — migrate, bootstrap, seed, then serve
+docker-entrypoint.sh        Boot order — migrate, bootstrap, then serve
 render.yaml                 The deploy, and every env var that arms something
 scripts/boot.ts             What runs before the port opens
 scripts/bootstrap-admin.ts  ADMIN_EMAILS, and ADMIN_LINK when locked out
@@ -360,9 +364,16 @@ Only ~2,100 lines. A chat that needs it can read all of it.
 
 ## Roles
 
-`COACH` and `EDUCATOR` belong to Coach Education. `CLUB` and `ASSESSOR` belong
-to the CDA portal. `ADMIN` runs Coach Education and may *additionally* hold
-`User.cdu`, which is what grants the Club Development Unit.
+`COACH`, `EDUCATOR` and `ADMIN` are the roles. `ADMIN` runs the program.
+
+**`CLUB` and `ASSESSOR` are retired and still in the `Role` enum.** They were
+the Club Development portal's accounts. Production rows still carry those
+values and Prisma refuses to read a value the enum does not list, so taking
+them out would make every query that touches one of those accounts throw. The
+portal's *tables* were dropped; its accounts were not, because an account is
+not an assessment. Nothing issues them, `canSignIn()` refuses them a session,
+and the Staff page filters by role rather than listing everything so none of
+its buttons can rewrite one. They go when the rows go.
 
 **The coach portal is parked.** A `COACH` cannot sign in — `canSignIn()` in
 `auth.ts` is the only place that decides it, and the sign-in form, a link
@@ -380,10 +391,6 @@ the deploy log on every boot. Don't put that back, and don't widen the password
 beyond `ADMIN_EMAILS`: if admins ever need passwords of their own they belong on
 `User`, hashed per account.
 
-**`cdu` is a grant, not a consequence of being an admin.** It used to be
-`role === "ADMIN"`, which meant promoting an educator handed them every club's
-assessment. Don't put that back.
-
 `requireStaff()` gets an actor through the door; `assertCourseStaff(user,
 courseId)` gets them into the room. Every action that writes a mark, a grade, a
 rating or a support case calls **both** — being staff somewhere is not being
@@ -398,8 +405,8 @@ staff *here*. See the table in `README.md` under "Who can do what".
 - **Only one chat touches `prisma/schema.prisma` at a time.** Two chats
   generating migrations from different baselines produce a chain that will not
   apply. Everything else merges.
-- Open a chat by naming its fence: *"Coach Education only — don't touch `(cda)`
-  or the schema."*
+- Open a chat by naming its fence: *"the register exports only — don't touch
+  the schema."*
 
 ## Conventions
 

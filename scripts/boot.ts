@@ -3,20 +3,21 @@
  *
  *   npm run boot
  *
- * One process, not three. The entrypoint used to run migrate, bootstrap-admin
- * and seed-cda as separate `npx tsx` invocations, which meant three Node
- * starts, three TypeScript transpiles and three fresh connections to the
- * database before the server even began listening. On a host that sleeps its
- * free instances after fifteen minutes, that boot cost is paid by whoever
- * happens to open the site next, so it is worth keeping short.
+ * One process, not several. The entrypoint used to run migrate and
+ * bootstrap-admin as separate `npx tsx` invocations, which meant a Node start,
+ * a TypeScript transpile and a fresh database connection each before the
+ * server even began listening. On a host that sleeps its free instances after
+ * fifteen minutes, that boot cost is paid by whoever happens to open the site
+ * next, so it is worth keeping short.
  *
  * The order is not negotiable: migrations must finish before anything reads or
  * writes, and the admin bootstrap needs the schema the migrations create.
  *
  * Everything here blocks the web server from starting, so everything here has
- * to be something that must be true before a single request is served. Loading
- * FQ's season is not — it briefly lived here and cost a deploy, and now runs
- * beside the server from the entrypoint. See `scripts/import-season.ts`.
+ * to be something that must be true before a single request is served. An
+ * import of real people's records is not: those run beside the server from
+ * `docker-entrypoint.sh`, after a season import that once ran in front of it
+ * took fourteen minutes and cost a deploy.
  */
 import "dotenv/config";
 import { PrismaClient } from "../generated/prisma/client.ts";
@@ -24,7 +25,6 @@ import { createAdapter } from "../src/lib/adapter.ts";
 import { applyMigrations } from "./migrate.ts";
 import { bootstrapAdmins } from "./bootstrap-admin.ts";
 import { DEMOTE_MARKER, demoteCourseTeams } from "./demote-course-teams.ts";
-import { seedCatalog } from "../prisma/cda-seed.ts";
 import { ensureDiplomaCoursework } from "../src/lib/diploma-coursework.ts";
 
 async function main() {
@@ -85,11 +85,6 @@ async function main() {
     if (coursework.created > 0) {
       console.log(`[boot] diploma coursework: ${coursework.created} assignment(s) added.`);
     }
-
-    // Skips itself in one query when this image ships the catalogue the
-    // database already has, which is every boot except the one after a release
-    // that changed the rubric.
-    await seedCatalog(prisma, { skipIfUnchanged: true });
   } finally {
     await prisma.$disconnect();
   }
