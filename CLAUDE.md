@@ -5,10 +5,12 @@ an LMS plus AFC/FA diploma delivery.
 
 This deployment also carried **Club Development & Assessment** at `/cda`, the
 annual club rating and shield, until 2026-12-01. All of it was removed: the
-routes, the libraries, the components, the seeds, the FQ season dataset and
-thirteen Prisma models. It is in the history if any of it is ever wanted back,
-and two things it left behind are noted below — the retired `CLUB` and
-`ASSESSOR` role values, and the tables still standing in the database.
+routes, the libraries, the components, the seeds, the FQ season dataset,
+thirteen Prisma models and, in
+`prisma/migrations/20261201030000_drop_club_development`, the twenty-six tables
+behind them. The code is in the history; the data is not, and that was
+deliberate. One thing it left behind is noted below — the retired `CLUB` and
+`ASSESSOR` role values, which the accounts still carry.
 
 `README.md` is thorough and current. **Read it before asking about anything it
 covers** — the rubrics, the scoring model, the deployment, the roles. This file
@@ -72,22 +74,20 @@ Every one of these cost somebody an afternoon. They are not hypothetical.
     The hash still parsed, had an empty key, and refused the correct password in
     two milliseconds. Don't put a `$` in anything that travels through an
     environment variable here. See `src/lib/password.ts`.
-15. **The thirteen club development tables are still in the database.** The
-    models are gone from `prisma/schema.prisma` and no migration drops them,
-    on purpose: dropping them would destroy 48 real clubs and ~2,900 assessment
-    scores irreversibly, and the code is gone either way. The cost is drift —
-    `prisma migrate diff --from-migrations prisma/migrations --to-schema
-    prisma/schema.prisma` now emits `DROP TABLE` for every one of them. **When
-    you generate the next migration, read it and delete those drops** before
-    writing the file, or somebody's unrelated feature deploy takes the data
-    with it. The same goes for `Upload.staffMemberId`,
-    `Upload.nonNegotiableResultId`, `User.cdu` and `User.assesses`, whose
-    columns are also still there.
 14. **A `"use server"` file may only export async functions.** Exporting an
     initial-state object next to the actions it belongs with fails at module
     evaluation with *"found object"* and takes the whole page down, not just the
     form. Initial states live in the client component. See
     `src/app/login/login-form.tsx`.
+15. **`User` rows still carry the retired `CLUB` and `ASSESSOR` roles.** The
+    club development tables were dropped on 2026-12-01
+    (`20261201030000_drop_club_development`) — Blake's call, knowing it took 48
+    real clubs and some 2,900 scores with it — but the *accounts* are accounts,
+    not assessments, and they were left alone. SQLite stores an enum as TEXT
+    and Prisma refuses to read a value the enum does not list, so taking
+    `CLUB` and `ASSESSOR` out of `Role` would make every query that touches one
+    of those rows throw. They stay listed. See the note on `Role` in
+    `prisma/schema.prisma`.
 
 ## Handling the data
 
@@ -369,10 +369,11 @@ Only ~2,100 lines. A chat that needs it can read all of it.
 **`CLUB` and `ASSESSOR` are retired and still in the `Role` enum.** They were
 the Club Development portal's accounts. Production rows still carry those
 values and Prisma refuses to read a value the enum does not list, so taking
-them out would make every query that touches one of those accounts throw.
-Nothing issues them, `canSignIn()` refuses them a session, and the Staff page
-filters by role rather than listing everything so none of its buttons can
-rewrite one. They go when the rows go.
+them out would make every query that touches one of those accounts throw. The
+portal's *tables* were dropped; its accounts were not, because an account is
+not an assessment. Nothing issues them, `canSignIn()` refuses them a session,
+and the Staff page filters by role rather than listing everything so none of
+its buttons can rewrite one. They go when the rows go.
 
 **The coach portal is parked.** A `COACH` cannot sign in — `canSignIn()` in
 `auth.ts` is the only place that decides it, and the sign-in form, a link

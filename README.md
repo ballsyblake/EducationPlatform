@@ -8,7 +8,8 @@ register and the Word forms FQ sends out.
 
 This deployment also carried the **Club Development & Assessment** portal at
 `/cda`, Football Queensland's annual club rating and shield, until 2026-12-01.
-It was removed in full; see the git history if it is wanted back.
+It was removed in full, its tables dropped along with it. The code is in the
+git history; the data is gone.
 
 Two ways in, and no email server needed to run it. An **admin** signs in with a
 password — one scrypt hash, `ADMIN_PASSWORD_HASH`, shared by every address in
