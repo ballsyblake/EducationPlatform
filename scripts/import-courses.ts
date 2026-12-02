@@ -5,9 +5,9 @@
  *
  * Run by `docker-entrypoint.sh` in the background, *after* the web server has
  * been started, and deliberately not part of `scripts/boot.ts`: an import that
- * runs in front of the server spends the deploy's clock. The club development
- * season import learned that the hard way — its first attempt against the
- * hosted database took fourteen minutes and killed the deploy.
+ * runs in front of the server spends the deploy's clock. An earlier bulk import
+ * learned that the hard way — its first attempt against the hosted database
+ * took fourteen minutes and killed the deploy.
  *
  * This one is smaller — a few thousand statements rather than tens of
  * thousands — but the argument is the same and so is the shape. Nobody signing

@@ -58,13 +58,13 @@ export async function addStaffMember(
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     // Naming the conflict, because "already on staff" is misleading when the
-    // address belongs to a retired Club Development account and the person is
+    // address belongs to an account on a retired role and the person is
     // looking at a staff list that doesn't show it.
     if (existing.role === "ASSESSOR" || existing.role === "CLUB") {
       return {
         status: "error",
         message:
-          `${email} is a retired Club Development account and can't be made staff. ` +
+          `${email} is an account on a retired role and can't be made staff. ` +
           "Use a different address.",
       };
     }
@@ -113,11 +113,11 @@ export async function createSignInLink(
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return { status: "error", message: "That account no longer exists." };
   if (user.role === "CLUB" || user.role === "ASSESSOR") {
-    // A retired Club Development account. `canSignIn` refuses it a session, so
-    // a link would only hand over a URL that fails.
+    // An account on a retired role. `canSignIn` refuses it a session, so a
+    // link would only hand over a URL that fails.
     return {
       status: "error",
-      message: "That's a retired Club Development account and can no longer sign in.",
+      message: "That account is on a retired role and can no longer sign in.",
     };
   }
   if (!user.active) {
@@ -148,9 +148,9 @@ export async function updateStaffMember(formData: FormData) {
   }
 
   // Coach-education accounts only, checked here and not merely hidden from the
-  // page. CLUB and ASSESSOR are the retired Club Development roles: rows still
-  // carry them, and nothing on this page should quietly rewrite one into a
-  // coach-education role.
+  // page. CLUB and ASSESSOR are the retired roles: rows still carry them, and
+  // nothing on this page should quietly rewrite one into a coach-education
+  // role.
   const target = await prisma.user.findUnique({
     where: { id: userId },
     select: { role: true },

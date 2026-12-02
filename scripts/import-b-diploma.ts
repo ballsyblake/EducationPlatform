@@ -180,7 +180,7 @@ function displayName(coach: Coach) {
   return `${coach.firstName} ${coach.lastName}`.trim();
 }
 
-/** A course educator's address, derived the way the CDA importer derives them. */
+/** A course educator's address, derived from their name the way FQ's are. */
 function staffEmail(name: string) {
   const [first, ...rest] = name.trim().split(/\s+/);
   const initial = rest.length ? rest[rest.length - 1][0] : "";

@@ -3,14 +3,11 @@
 **Coach Education** for association football in Queensland, at `/dashboard` —
 an LMS plus AFC/FA diploma delivery.
 
-This deployment also carried **Club Development & Assessment** at `/cda`, the
-annual club rating and shield, until 2026-12-01. All of it was removed: the
-routes, the libraries, the components, the seeds, the FQ season dataset,
-thirteen Prisma models and, in
-`prisma/migrations/20261201030000_drop_club_development`, the twenty-six tables
-behind them. The code is in the history; the data is not, and that was
-deliberate. One thing it left behind is noted below — the retired `CLUB` and
-`ASSESSOR` role values, which the accounts still carry.
+Coach Education is the whole of it. A second portal shared this deployment
+until 2026-12-01 and was removed in full, tables and all
+(`prisma/migrations/20261201030000_drop_club_development`); the only thing it
+left behind is noted below — the retired `CLUB` and `ASSESSOR` role values,
+which accounts still carry.
 
 `README.md` is thorough and current. **Read it before asking about anything it
 covers** — the rubrics, the scoring model, the deployment, the roles. This file
@@ -54,7 +51,7 @@ Every one of these cost somebody an afternoon. They are not hypothetical.
    btn-primary` silently does nothing. Repeat the utilities.
 9. **A client-level Prisma `omit` keeps file blobs out of list queries.** Don't
    remove it and don't select `Upload.data` in a list.
-10. **Nothing slow before the port opens.** The club development season import once ran
+10. **Nothing slow before the port opens.** A bulk season import once ran
     inside boot, took fourteen minutes against the hosted database, and the host
     killed the deploy after five. Long work runs *beside* the server from
     `docker-entrypoint.sh`, never in front of it.
@@ -80,14 +77,13 @@ Every one of these cost somebody an afternoon. They are not hypothetical.
     form. Initial states live in the client component. See
     `src/app/login/login-form.tsx`.
 15. **`User` rows still carry the retired `CLUB` and `ASSESSOR` roles.** The
-    club development tables were dropped on 2026-12-01
-    (`20261201030000_drop_club_development`) — Blake's call, knowing it took 48
-    real clubs and some 2,900 scores with it — but the *accounts* are accounts,
-    not assessments, and they were left alone. SQLite stores an enum as TEXT
-    and Prisma refuses to read a value the enum does not list, so taking
-    `CLUB` and `ASSESSOR` out of `Role` would make every query that touches one
-    of those rows throw. They stay listed. See the note on `Role` in
-    `prisma/schema.prisma`.
+    retired portal's tables were dropped on 2026-12-01
+    (`20261201030000_drop_club_development`) — Blake's call, knowing what it
+    took with it — but the *accounts* are accounts, not assessments, and they
+    were left alone. SQLite stores an enum as TEXT and Prisma refuses to read a
+    value the enum does not list, so taking `CLUB` and `ASSESSOR` out of `Role`
+    would make every query that touches one of those rows throw. They stay
+    listed. See the note on `Role` in `prisma/schema.prisma`.
 
 ## Handling the data
 
@@ -367,11 +363,11 @@ Only ~2,100 lines. A chat that needs it can read all of it.
 `COACH`, `EDUCATOR` and `ADMIN` are the roles. `ADMIN` runs the program.
 
 **`CLUB` and `ASSESSOR` are retired and still in the `Role` enum.** They were
-the Club Development portal's accounts. Production rows still carry those
-values and Prisma refuses to read a value the enum does not list, so taking
-them out would make every query that touches one of those accounts throw. The
-portal's *tables* were dropped; its accounts were not, because an account is
-not an assessment. Nothing issues them, `canSignIn()` refuses them a session,
+the retired portal's accounts. Production rows still carry those values and
+Prisma refuses to read a value the enum does not list, so taking them out would
+make every query that touches one of those accounts throw. That portal's
+*tables* were dropped; its accounts were not, because an account is not an
+assessment. Nothing issues them, `canSignIn()` refuses them a session,
 and the Staff page filters by role rather than listing everything so none of
 its buttons can rewrite one. They go when the rows go.
 

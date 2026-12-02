@@ -79,10 +79,10 @@ export default async function PeoplePage({
   const { q, role, status, course: courseId } = await searchParams;
 
   // Coach-education accounts only, by role rather than by listing everything.
-  // CLUB and ASSESSOR are the retired Club Development roles — see `Role` in
-  // the schema, which keeps them so the rows still read. Those accounts belong
-  // to a product this repo no longer carries, and a "Make admin" button beside
-  // one would silently turn a club administrator into a program admin.
+  // CLUB and ASSESSOR are the retired roles — see `Role` in the schema, which
+  // keeps them so the rows still read. Those accounts belong to a portal this
+  // repo no longer carries, and a "Make admin" button beside one would
+  // silently turn one of them into a program admin.
   const users = await prisma.user.findMany({
     where: { role: { in: ["COACH", "EDUCATOR", "ADMIN"] } },
     orderBy: [
