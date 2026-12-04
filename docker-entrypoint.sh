@@ -44,9 +44,9 @@ echo "[boot] preparing the database…"
 # The B Diploma registers, when B_DIPLOMA_IMPORT_2026 is set — in the
 # background, because it must not hold up the port opening.
 #
-# The club development season import used to run here too, and before that
-# inside boot: against the hosted database it took over fourteen minutes, the
-# host stopped scanning for an open port after five, and the deploy was killed
+# An earlier bulk import ran here too, and before that inside boot: against the
+# hosted database it took over fourteen minutes, the host stopped scanning for
+# an open port after five, and the deploy was killed
 # half-loaded. Nothing about an import of real people's records is a
 # prerequisite for serving, so none of them behave like one — started here,
 # left running as a child of the server process below, and writing their own

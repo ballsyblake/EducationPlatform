@@ -18,7 +18,7 @@ import { displayName, initials } from "@/lib/format";
  * A tab that vanished whenever its queue emptied would be worse than a quiet
  * one: an educator would learn where Grading lives, come back on a clear
  * morning, and find it gone. So the conditions here are stable properties —
- * enrolled on a course, rostered onto one, in the Unit — and never a count of
+ * enrolled on a course, rostered onto one, an admin — and never a count of
  * outstanding work.
  */
 const DASHBOARD: NavLink = { href: "/dashboard", label: "Dashboard" };
