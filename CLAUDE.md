@@ -226,6 +226,14 @@ thirty-nine untouched template cells counted as deliveries because that step
 made them look filled in. `FIELDS` in `register-file.ts` carries both
 spellings, longest first, and normalises them to one key.
 
+**The register's own prompts are not values.** `Topic: (Insert Topic)`
+printed on a coach's assessment in December 2026, because FQ's template ships
+the prompt in the cell and an assessor who writes the topic into the comment
+leaves it standing. `PROMPTS` in `register-file.ts` drops a bracketed prompt
+and a bare one of up to three words, and the topic line is checked twice —
+`value()` sees the topic and any unlabelled write-up under it as one string,
+which matches nothing.
+
 **The register does carry a per-delivery level, as a cell colour.** The
 Assessment sheet shades each write-up with Excel's Bad / Neutral / Good style,
 which is NYC / C / HC, and that is the only place that judgement exists — there
@@ -307,6 +315,24 @@ too) guesses at fifty characters a line against a thirty-four line
 page: forced blind, the register's longest coach gets one orphaned line and a
 page of white. The estimate never changes what is printed, only where the
 break goes.
+
+**A C register that scores nothing can have its six areas worked out**
+(`src/lib/derived-scores.ts`, Blake 2026-12-08, after a Gold Coast register
+produced `Total Score x / 18` over six empty boxes). It reads two things and
+only two: the level the CET shaded each delivery, and the words of the
+write-up. It never reads a 1-5 rating — that is still the conversion this
+repository refuses. The outcome is settled first by `outcomeOf` and the
+derived total is clamped into that outcome's band, so a derived score can
+rearrange six numbers and never overturn a CET. The six come out level with
+each other bar the odd half point, and that is measured rather than chosen:
+run with its own scores hidden, the Logan register's 23 scored coaches came
+back 0.41 of eighteen off on the total and right on the outcome every time,
+while spreading the areas on the strength of the write-up was **twice as
+wrong per area** (0.53 against 0.23 of three). Off by default in
+`assessmentPlanDocx`; the checkbox on `/admin/registers` arms it, ticked, and
+`summary.csv` says which coaches' scores were read and which were worked out.
+The `Not yet judged` bundle never gets them — those documents are what the
+CETs decide on.
 
 **Which of the three paragraphs prints is the one thing that form settles
 without scores.** `outcomeOf` in `c-on-course-docx.ts`, in order: what a CET

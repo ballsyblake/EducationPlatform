@@ -96,6 +96,10 @@ export function RegisterForm() {
   const register = state.register;
   const counts = register ? countVerdicts(register.coaches) : null;
   const isB = !!register?.qualification?.trim().toUpperCase().startsWith("B");
+  // A register that carries the six areas itself needs nothing worked out.
+  const scoresOnRegister = !!register?.coaches.some(
+    (coach) => Object.keys(coach.scores ?? {}).length > 0,
+  );
   // Coaches the register has written up but not yet rated or signed off.
   const awaiting = register?.coaches.filter(awaitingJudgement).length ?? 0;
 
@@ -201,6 +205,37 @@ export function RegisterForm() {
             className="flex flex-wrap items-center gap-3"
           >
             <input type="hidden" name="register" value={JSON.stringify(register)} />
+            {/*
+              Worked-out scores are a decision somebody takes, not something
+              the app does quietly: the numbers go onto a form a coach signs.
+              Ticked by default because the alternative Blake was living with
+              is `Total Score x / 18` over six empty boxes, and in the control
+              rather than beside the buttons because it changes what every one
+              of them produces. A register that scores its own areas ignores
+              it — those scores are read, not worked out.
+            */}
+            {!isB && !scoresOnRegister && (
+              <label className="flex w-full items-start gap-2 text-sm text-ink-700">
+                <input
+                  type="checkbox"
+                  name="scores"
+                  value="derive"
+                  defaultChecked
+                  className="mt-0.5"
+                />
+                <span>
+                  Work the six-area scores out from the CETs&rsquo; write-ups.{" "}
+                  <span className="text-ink-500">
+                    This register scores no areas. Each coach&rsquo;s total follows the level
+                    the CETs shaded each delivery and stays inside the outcome the register
+                    already gives them, and the six areas are scored level with each other
+                    bar the odd half point, which goes where the write-ups are warmest. An
+                    estimate, and the CETs can overwrite any of the six. Unticked, the boxes
+                    come out blank for them to fill in.
+                  </span>
+                </span>
+              </label>
+            )}
             <button
               type="submit"
               name="kind"
@@ -251,9 +286,11 @@ export function RegisterForm() {
           <p className="text-xs text-ink-500">
             A zip of Word files, one per coach, plus a summary of the table above, laid out off
             FQ&rsquo;s own {isB ? "B" : "C"} Diploma paperwork.{" "}
-            {register.ratingScale === 18
+            {scoresOnRegister
               ? "The six-area scores are filled in from the register's own rows for every coach it scores."
-              : "The six-area assessment comes out blank for the CETs to complete: this register carries no per-area score, and nothing here converts the 1–5 rating into one."}
+              : isB
+                ? "The B Diploma form ticks a level per area and totals nothing, so there is nothing to score."
+                : "This register carries no per-area score. Tick the box above to have them worked out from the write-ups, or leave it clear and the boxes come out blank for the CETs. Either way nothing here converts the 1–5 rating into a score out of eighteen."}
           </p>
         </div>
       )}
