@@ -27,14 +27,12 @@ enum Role {
   /// Cannot create, publish or delete a course, cannot author coursework,
   /// cannot manage accounts.
   ///
-  /// Deliberately not called ASSESSOR: that word was taken, by somebody who
-  /// assessed clubs rather than coaches, back when this deployment also
-  /// carried the Club Development portal.
+  /// Deliberately not called ASSESSOR: that value is retired but still listed
+  /// below, because rows in the database carry it.
   EDUCATOR
 
-  /// Retired. Both belonged to the Club Development & Assessment portal,
-  /// which this repo no longer contains: CLUB was a club's own administrator,
-  /// ASSESSOR an FQ club assessor.
+  /// Retired. Both belonged to a portal this repo no longer contains, removed
+  /// on 2026-12-01 — see `prisma/migrations/20261201030000_drop_club_development`.
   ///
   /// Kept in the enum because production rows still carry these values, and
   /// Prisma refuses to read a value the enum does not list — taking them out
@@ -1297,10 +1295,10 @@ model SupportRating {
 /// An FQ affiliate club, as the affiliate list spells it.
 ///
 /// The 413-row list of everybody affiliated, which is where a coach's club
-/// comes from. Deliberately not the club-rating `Club` table that the Club
-/// Development portal used to carry here — that was the 48 clubs FQ happened
-/// to be assessing that cycle, and pointing the coach register at it would
-/// have made a coach's club mean something else entirely.
+/// comes from. Deliberately not the club-rating `Club` table the retired
+/// portal used to carry here — that was only the clubs FQ happened to be
+/// assessing that year, and pointing the coach register at it would have made
+/// a coach's club mean something else entirely.
 ///
 /// It exists so a club can stop being free text. The workbook had 176 distinct
 /// club spellings against this list, 71 of which matched nothing — "Taringa

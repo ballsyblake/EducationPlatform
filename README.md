@@ -6,20 +6,15 @@ complete assignments, take quizzes, and get feedback. It also carries the AFC/FA
 diploma delivery — the attendance register, the delivery assessments, the coach
 register and the Word forms FQ sends out.
 
-This deployment also carried the **Club Development & Assessment** portal at
-`/cda`, Football Queensland's annual club rating and shield, until 2026-12-01.
-It was removed in full, its tables dropped along with it. The code is in the
-git history; the data is gone.
-
 Two ways in, and no email server needed to run it. An **admin** signs in with a
 password — one scrypt hash, `ADMIN_PASSWORD_HASH`, shared by every address in
 `ADMIN_EMAILS` — and an **educator** signs in with a single-use link. See
 [Signing in](#signing-in).
 
 An account has exactly one role: `COACH`, `EDUCATOR` or `ADMIN`. `CLUB` and
-`ASSESSOR` are retired Club Development roles that are still listed in the
-`Role` enum, because rows in the database carry them and Prisma will not read a
-value the enum omits. Nothing issues them and they cannot sign in.
+`ASSESSOR` are retired values that are still listed in the `Role` enum, because
+rows in the database carry them and Prisma will not read a value the enum omits.
+Nothing issues them and they cannot sign in.
 
 ---
 
@@ -132,9 +127,8 @@ Being staff is not the same as being staff *here*: `requireStaff()` gets you
 through the door and `assertCourseStaff(user, courseId)` gets you into the room,
 and every action that writes a mark, a grade, a rating or a case calls both.
 Educators are exactly the people who assess coaches, so the importer now creates
-a course team as `EDUCATOR` — it used to create them as `ADMIN`, which while
-this deployment also carried Club Development handed each of them every club's
-assessment too.
+a course team as `EDUCATOR` — it used to create them as `ADMIN`, which is the
+whole program rather than the one course they run.
 
 ## The attendance register
 
@@ -628,10 +622,10 @@ saving redeploys, and `docker-entrypoint.sh` runs the import in the background
 `[courses] imported in Ns`, then remove the variable.
 
 Beside, not before, because an import that holds up the port costs the deploy.
-The club development season import learned that: its first run against the
-hosted database took over fourteen minutes, the host stopped scanning for an
-open port after five, and the deploy was killed half-loaded. Nothing about an
-import is a prerequisite for serving.
+An earlier bulk import learned that: its first run against the hosted database
+took over fourteen minutes, the host stopped scanning for an open port after
+five, and the deploy was killed half-loaded. Nothing about an import is a
+prerequisite for serving.
 
 Two guards, because a data import that runs itself is worth being careful with.
 The variable arms it; a row in `Meta` disarms it permanently once it succeeds,

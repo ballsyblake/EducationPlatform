@@ -7,9 +7,9 @@
  *
  * The importer used to create every course team member as `ADMIN`, on the
  * reading that running a course is an administrative job. It isn't the one the
- * role means here: `ADMIN` is the whole program, and while this deployment
- * also carried the Club Development portal it silently carried every club's
- * assessment with it. Nine course teams were loaded that way.
+ * role means here: `ADMIN` is the whole program, not the one course somebody
+ * runs, and it carries every other course with it. Nine course teams were
+ * loaded that way.
  *
  * The importer now creates them as `EDUCATOR`, but its update branch only
  * touches the name — deliberately, so re-importing a register never overwrites

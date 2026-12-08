@@ -9,9 +9,8 @@
  * The criteria, the bands and the 2.5 pass mark are transcribed from the
  * `B - Rubric` sheet that ships inside every FQ attendance register. They are
  * Football Australia's, not Football Queensland's to reword mid-intake, which
- * is why they can sit in code at all — unlike the CDA rubric, which the Club
- * Development Unit does rewrite between cycles and which therefore lives in the
- * database.
+ * is why they can sit in code at all. A rubric FQ rewrote between intakes would
+ * have to live in the database instead.
  */
 import type { SupportPathway } from "@prisma-client";
 
@@ -399,16 +398,15 @@ export function stageOf(
 
   // Out of time, and nobody has written the row that says so.
   //
-  // The CDA side already works this way, for the reason stated there: two of
-  // its transitions happen by a deadline passing and nobody is present to
-  // record it. This one is worse, because the clause below reassures — a case
-  // whose time ran out months ago goes on telling the coach their educator is
+  // Derived rather than stored, because the transition happens by a deadline
+  // passing and nobody is present to record it. Leaving it unsaid would be
+  // worse than unsaid, because the clause below reassures — a case whose time
+  // ran out months ago would go on telling the coach their educator is
   // arranging something. Nobody is.
   //
   // Work already in hand is exempt. A booked session or a delivery sitting with
   // an educator for write-up is the educator's clock to answer for, and calling
-  // that lapsed would blame the coach for somebody else's backlog — the same
-  // rule `reviewTimeline` applies to the Unit's own overdue response.
+  // that lapsed would blame the coach for somebody else's backlog.
   const inHand = attempt?.status === "SCHEDULED" || attempt?.status === "SUBMITTED";
   if (deadline && deadline < now && !inHand) {
     return {

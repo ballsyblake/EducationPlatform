@@ -60,11 +60,11 @@ export function coachPortalEnabled() {
  * must not keep browsing on a session minted before the switch flipped.
  */
 export function canSignIn(user: Pick<User, "role" | "active">) {
-  // CLUB and ASSESSOR were the Club Development portal's accounts. The portal
-  // is gone from this repo, so those accounts have nowhere to land: refused
-  // here rather than redirected, because the only thing left to redirect them
-  // to is a coach-education page they have no business on. The role values
-  // stay in the enum so the rows they sit on still read — see `Role` in
+  // CLUB and ASSESSOR are retired roles whose portal is gone from this repo,
+  // so those accounts have nowhere to land: refused here rather than
+  // redirected, because the only thing left to redirect them to is a
+  // coach-education page they have no business on. The role values stay in the
+  // enum so the rows they sit on still read — see `Role` in
   // `prisma/schema.prisma`.
   if (user.role === "CLUB" || user.role === "ASSESSOR") return false;
   return user.active && (coachPortalEnabled() || user.role !== "COACH");
