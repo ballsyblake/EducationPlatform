@@ -20,8 +20,7 @@ export const metadata = { title: "Staff" };
  *
  * An educator marks registers and rates deliveries on the courses they are
  * rostered onto. An admin does that everywhere and also owns the courses and
- * the accounts. Neither is the Club Development Unit — that is a separate
- * grant, offered below on an admin only.
+ * the accounts.
  */
 const ROLE_MOVES = [
   {
@@ -79,15 +78,11 @@ export default async function PeoplePage({
   const emailEnabled = magicLinkAvailable();
   const { q, role, status, course: courseId } = await searchParams;
 
-  // Coach-education accounts only. This page listed every account in the
-  // instance, so Club Development's assessors and club administrators appeared
-  // among the coaches — with a "Make admin" button beside each of them, one
-  // click from handing an assessor the whole Club Development Unit, and a
-  // "Make coach" that would strip their role and lock them out of the portal
-  // while their line-item allocations stayed pointing at them.
-  //
-  // The two products share an account system and nothing else. Portal accounts
-  // are managed at /cda/cdu, where deactivating one also ends its session.
+  // Coach-education accounts only, by role rather than by listing everything.
+  // CLUB and ASSESSOR are the retired roles — see `Role` in the schema, which
+  // keeps them so the rows still read. Those accounts belong to a portal this
+  // repo no longer carries, and a "Make admin" button beside one would
+  // silently turn one of them into a program admin.
   const users = await prisma.user.findMany({
     where: { role: { in: ["COACH", "EDUCATOR", "ADMIN"] } },
     orderBy: [
@@ -169,16 +164,8 @@ export default async function PeoplePage({
         title="Staff"
         subtitle={
           <>
-            Coach education staff. Nobody has a password &mdash; they sign in
-            with a link. Club Development&apos;s assessors and club
-            administrators are separate accounts, managed under{" "}
-            <Link
-              href="/cda/cdu/assessors"
-              className="text-maroon-700 hover:underline"
-            >
-              Club Development
-            </Link>
-            .
+            Coach education staff. An admin signs in with the deployment&apos;s
+            shared password; an educator signs in with a link.
           </>
         }
       />
@@ -312,9 +299,6 @@ export default async function PeoplePage({
                         {user.role === "EDUCATOR" && (
                           <Badge tone="ok">Educator</Badge>
                         )}
-                        {user.cdu && (
-                          <Badge tone="muted">Club Development Unit</Badge>
-                        )}
                         {!user.active && <Badge tone="bad">Deactivated</Badge>}
                         {user.id === admin.id && (
                           <Badge tone="muted">You</Badge>
@@ -404,37 +388,6 @@ export default async function PeoplePage({
                                 </SubmitButton>
                               </form>
                             ),
-                          )}
-
-                          {/* The Club Development Unit, granted on purpose rather
-                            than inherited from being an admin. Offered only on
-                            an admin, because nobody else can hold it. */}
-                          {user.role === "ADMIN" && (
-                            <form action={updateStaffMember}>
-                              <input
-                                type="hidden"
-                                name="userId"
-                                value={user.id}
-                              />
-                              <input
-                                type="hidden"
-                                name="action"
-                                value={user.cdu ? "revoke_cdu" : "grant_cdu"}
-                              />
-                              <SubmitButton
-                                className="btn-secondary btn-sm"
-                                pendingLabel="…"
-                                confirm={
-                                  user.cdu
-                                    ? "Take this account out of the Club Development Unit? They'll be signed out, and lose every club's assessment and evidence."
-                                    : undefined
-                                }
-                              >
-                                {user.cdu
-                                  ? "Remove from the Unit"
-                                  : "Add to the Unit"}
-                              </SubmitButton>
-                            </form>
                           )}
 
                           <form action={updateStaffMember}>

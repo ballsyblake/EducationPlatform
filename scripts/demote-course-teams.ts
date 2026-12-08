@@ -7,9 +7,9 @@
  *
  * The importer used to create every course team member as `ADMIN`, on the
  * reading that running a course is an administrative job. It isn't the one the
- * role means here: `ADMIN` is the whole program, and — until `User.cdu` was
- * split out — it silently carried the Club Development Unit with it, which is
- * every club's assessment and evidence. Nine course teams were loaded that way.
+ * role means here: `ADMIN` is the whole program, not the one course somebody
+ * runs, and it carries every other course with it. Nine course teams were
+ * loaded that way.
  *
  * The importer now creates them as `EDUCATOR`, but its update branch only
  * touches the name — deliberately, so re-importing a register never overwrites
@@ -23,11 +23,6 @@
  * in `ADMIN_EMAILS`. Everything else is left alone. A genuine program admin who
  * also runs a course is exactly the case that rule protects, which is why the
  * dry run prints every name and why `--yes` is required.
- *
- * `cdu` goes with the role. It is already inert on a non-admin — `isCdu()`
- * checks both — but leaving it set means promoting that person to admin one day
- * quietly hands them the Unit again, which is the trapdoor the grant was split
- * out to close.
  */
 import "dotenv/config";
 import { pathToFileURL } from "node:url";
@@ -59,7 +54,6 @@ export type DemotionCandidate = {
   email: string;
   name: string | null;
   teams: number;
-  cdu: boolean;
 };
 
 /** Who would change, and who is deliberately left alone. */
@@ -72,7 +66,6 @@ export async function findCourseTeamAdmins(prisma: PrismaClient, extraKeep: stri
       id: true,
       email: true,
       name: true,
-      cdu: true,
       _count: { select: { courseStaffRoles: true } },
     },
     orderBy: { email: "asc" },
@@ -83,7 +76,6 @@ export async function findCourseTeamAdmins(prisma: PrismaClient, extraKeep: stri
     email: a.email,
     name: a.name,
     teams: a._count.courseStaffRoles,
-    cdu: a.cdu,
   }));
 
   return {
@@ -118,8 +110,7 @@ export async function demoteCourseTeams(
   for (const row of demote) {
     console.log(
       `[teams] ${opts.dry ? "would demote" : "demoting"} ${row.email}` +
-        ` (${row.name ?? "no name"}) — ${row.teams} team${row.teams === 1 ? "" : "s"}` +
-        `${row.cdu ? ", and taking the Club Development Unit off them" : ""}`,
+        ` (${row.name ?? "no name"}) — ${row.teams} team${row.teams === 1 ? "" : "s"}`,
     );
   }
 
@@ -130,7 +121,7 @@ export async function demoteCourseTeams(
 
   await prisma.user.updateMany({
     where: { id: { in: demote.map((r) => r.id) } },
-    data: { role: "EDUCATOR", cdu: false },
+    data: { role: "EDUCATOR" },
   });
 
   console.log(`[teams] demoted ${demote.length} to Educator.`);

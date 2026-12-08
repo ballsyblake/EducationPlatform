@@ -1,7 +1,7 @@
 """Turn Football Queensland's B Diploma attendance registers into one JSON.
 
-Kept as a separate step from the import, the same way `extract-fq-2026.py` is:
-the registers are the coach education team's working documents and will change
+Kept as a separate step from the import: the registers are the coach education
+team's working documents and will change
 shape next intake, whereas the JSON is a flat record of one intake that can be
 reviewed, diffed and re-imported without Excel in the loop.
 
@@ -23,9 +23,7 @@ EPOCH = datetime.date(1899, 12, 30)
 
 # The registers name a course educator by first name only. Resolved against the
 # full names the FQ workbooks use, because an educator becomes an account and
-# "Martin" must not become a second one. Shared with extract-fq-2026.py by
-# copy: the two scripts read different documents and neither should start
-# failing because the other learned a new name.
+# "Martin" must not become a second one.
 CANONICAL = {
     "tom": "Tom Laxton",
     "davide": "Davide Bertamini",

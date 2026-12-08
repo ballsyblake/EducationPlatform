@@ -2,7 +2,6 @@ import "server-only";
 
 import { notFound, redirect } from "next/navigation";
 import { homePathFor, isAdmin, isStaff } from "@/lib/auth";
-import { visibleEvidenceFor } from "@/lib/cda/access";
 import { prisma } from "@/lib/db";
 import type { User } from "@prisma-client";
 
@@ -128,8 +127,6 @@ export async function canAccessUpload(user: User, uploadId: string) {
       material: { select: { courseId: true } },
       submissionFileOf: { select: { userId: true, assignment: { select: { courseId: true } } } },
       supportAttemptOf: { select: { case: { select: { id: true, userId: true } } } },
-      staffCertificateOf: { select: { assessmentId: true } },
-      nonNegotiableProofOf: { select: { assessmentId: true } },
       photoOf: { select: { id: true } },
     },
   });
@@ -138,9 +135,8 @@ export async function canAccessUpload(user: User, uploadId: string) {
 
   // A coach's photo: theirs, and coach-education staff's — who are admins and
   // returned above. Checked first and returning outright, so it can never fall
-  // through to a rule written for a different kind of file: a club
-  // administrator or an assessor has no business with a coach's likeness, and
-  // one coach has none with another's.
+  // through to a rule written for a different kind of file: one coach has no
+  // business with another's likeness.
   if (upload.photoOf) {
     return upload.photoOf.id === user.id ? upload : null;
   }
@@ -160,63 +156,12 @@ export async function canAccessUpload(user: User, uploadId: string) {
 
   // Post-course support: the session plan a coach attached to a delivery being
   // reassessed. Theirs, and whoever is reviewing it — which is the case's own
-  // staff, not the course's: an assessor can be given one case on a cohort they
+  // staff, not the course's: an educator can be given one case on a cohort they
   // are not on the team for, and a session plan they cannot open is a
   // reassessment they cannot write up.
   if (upload.supportAttemptOf) {
     if (upload.supportAttemptOf.case.userId === user.id) return upload;
     return (await isCaseStaff(user, upload.supportAttemptOf.case.id)) ? upload : null;
-  }
-
-  // CDA evidence — a staff qualification certificate or a Non-Negotiable
-  // attachment. Both are readable by the club that uploaded it and by an
-  // assessor assigned to that assessment; an assessor who has since been
-  // unassigned loses access along with everything else about the club.
-  const assessmentId =
-    upload.staffCertificateOf?.assessmentId ?? upload.nonNegotiableProofOf?.assessmentId;
-
-  if (assessmentId) {
-    if (user.role === "ASSESSOR") {
-      // A Non-Negotiable attachment is never an assessor's to read: they don't
-      // score Non-Negotiables, the Unit verifies them. Checked before anything
-      // else, so the file can't be fetched by URL after being taken off the
-      // page.
-      if (upload.nonNegotiableProofOf) return null;
-
-      const assessment = await prisma.clubAssessment.findUnique({
-        where: { id: assessmentId },
-        select: { poolId: true, clubId: true },
-      });
-      if (!assessment?.poolId) return null;
-
-      // Three conditions, matching the page this file is reached from: the club
-      // is in their portfolio, they hold a line item in its pool, and that item
-      // is one the staff register is evidence for. A qualification certificate
-      // carries somebody's name and credentials, so an assessor whose items
-      // don't turn on the register has no reason to open one.
-      const [ambassador, holds] = await Promise.all([
-        prisma.clubAmbassador.findUnique({
-          where: { clubId_userId: { clubId: assessment.clubId, userId: user.id } },
-          select: { id: true },
-        }),
-        visibleEvidenceFor(user.id, assessment.poolId),
-      ]);
-      return ambassador && holds.has("STAFF") ? upload : null;
-    }
-
-    if (user.role === "CLUB") {
-      const assessment = await prisma.clubAssessment.findUnique({
-        where: { id: assessmentId },
-        select: { clubId: true },
-      });
-      if (!assessment) return null;
-      const membership = await prisma.clubMembership.findUnique({
-        where: { userId_clubId: { userId: user.id, clubId: assessment.clubId } },
-      });
-      return membership ? upload : null;
-    }
-
-    return null;
   }
 
   return null;

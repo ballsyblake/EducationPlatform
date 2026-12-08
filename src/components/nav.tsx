@@ -16,12 +16,12 @@ export function NavLinks({ links }: { links: NavLink[] }) {
   // The longest matching href wins, and only that one lights up.
   //
   // Marking every match highlighted two tabs at once wherever one section's
-  // path is a prefix of another's, which is most of this app: /cda/cdu is a
-  // prefix of /cda/cdu/rubric, /admin of /admin/grading, /cda/club of
-  // /cda/club/staff. The section a page belongs to is the most specific link
-  // that contains it, so the deepest match is the answer — and a page with no
-  // link of its own, like an assessment under /cda/cdu/assessments/[id], still
-  // correctly lights up the section above it.
+  // path is a prefix of another's, which is most of this app: /admin is a
+  // prefix of /admin/grading, /admin/courses of /admin/courses/[id]/days. The
+  // section a page belongs to is the most specific link that contains it, so
+  // the deepest match is the answer — and a page with no link of its own, like
+  // a coach under /admin/coaches/[enrollmentId], still correctly lights up the
+  // section above it.
   const activeHref = links
     .filter((l) => matches(pathname, l.href))
     .reduce<string | null>((best, l) => (best && best.length >= l.href.length ? best : l.href), null);

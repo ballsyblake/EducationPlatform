@@ -111,6 +111,8 @@ export type CellOpts = {
   borders?: boolean;
   /** A rule in some other colour — the development plan's boxes are maroon. */
   color?: string;
+  /** Override the templates' cell margins. The rubric page sets its own. */
+  pad?: { top?: number; bottom?: number; left?: number; right?: number };
 };
 
 /**
@@ -136,7 +138,7 @@ export function tc(children: Paragraph[], o: CellOpts = {}) {
       o.borders === false
         ? { top: NONE, bottom: NONE, left: NONE, right: NONE }
         : { top: rule, bottom: rule, left: rule, right: rule },
-    margins: { ...CELL_PAD },
+    margins: { ...CELL_PAD, ...o.pad },
   });
 }
 
@@ -522,6 +524,107 @@ export function signOff(
 const APPENDIX_FILLS = ["A6A6A6", "EE0000", "FFC000", "00B050"];
 
 /**
+ * The rubric page's own geometry, so the grid fills the page it is given.
+ *
+ * FA print this as a page, not as a table that happens to be on one: the grid
+ * runs from under the heading to the foot of the paper and the rows share the
+ * height out between them. Left to itself Word sizes every row to its text,
+ * which packs three areas of short prose into the top half of a landscape
+ * page and leaves a third of it white underneath — which is what Blake sent
+ * back on 2026-12-03.
+ *
+ * So the rows are given a minimum height rather than left to the content. A4
+ * landscape is 11906 twips tall, both C forms are at 1134 a side, and what the
+ * heading paragraph and the level row take off that is measured off the
+ * rendered page rather than guessed.
+ *
+ * `ATLEAST`, not `EXACT`: a row whose descriptors genuinely run longer than
+ * its share grows instead of having its text clipped, which is the one failure
+ * mode worse than a short page.
+ */
+const APPENDIX_PAGE = {
+  /** A4 landscape, less the C forms' 1134 margins. */
+  body: 11906 - 1134 * 2,
+  /** The heading paragraph: one 11pt line and the space under it. */
+  heading: 620,
+  /** The level row: one 11pt line and this page's cell padding. */
+  headerRow: 410,
+  /**
+   * Held back from the division.
+   *
+   * A minimum is a minimum: Word and LibreOffice each round one up by a
+   * little, and three rows adding up to the last twip of the page put the
+   * third on a page of its own. Four hundred twips is under two lines across
+   * the whole page and buys back the rounding and the estimate's own error.
+   */
+  slack: 400,
+} as const;
+
+/** The rubric page's padding, which is roomier than the forms' own cells. */
+const APPENDIX_PAD = { top: 142, bottom: 142, left: 142, right: 142 } as const;
+
+/**
+ * Roughly how tall a run of text is in a column of this width.
+ *
+ * The same kind of guess as `estimateDeliveryLines`, and for the same reason:
+ * the layout has to know before Word does. A 9.5pt line in these columns
+ * carries about one character per 104 twips of text width, and a line of it
+ * is 219 twips tall; the headings column is 11pt and 253.
+ *
+ * It is only ever used to decide how much *spare* height a page has. An
+ * estimate that reads short gives a row a minimum it was going to exceed
+ * anyway, which `ATLEAST` absorbs; one that reads long leaves a little white
+ * at the foot of the page. Neither changes a word of what is printed.
+ */
+function estimateCellHeight(lines: string[], width: number, lineHeight: number) {
+  const inner = Math.max(width - APPENDIX_PAD.left - APPENDIX_PAD.right, 500);
+  const perLine = Math.max(Math.floor(inner / 104), 8);
+  const wrapped = lines.reduce(
+    (total, line) => total + Math.max(Math.ceil(line.length / perLine), 1),
+    0,
+  );
+  return wrapped * lineHeight + APPENDIX_PAD.top + APPENDIX_PAD.bottom;
+}
+
+/** What one area's row takes at its natural height: its tallest cell. */
+function appendixNaturalHeight(area: (typeof FA_RUBRIC_APPENDIX)[number], cols: number[]) {
+  const heading = estimateCellHeight(area.heading, cols[0], 253);
+  return Math.max(
+    heading,
+    ...area.levels.map((descriptor, i) =>
+      estimateCellHeight(descriptor.split("\n"), cols[i + 1], 219),
+    ),
+  );
+}
+
+/**
+ * The minimum height for each area row on one page of the rubric.
+ *
+ * The spare height is shared out evenly on top of what each row needs, rather
+ * than every row being given the same total. Even totals is the obvious
+ * version and it is wrong: `Coaching`'s descriptors are three times the length
+ * of `Objective`'s, so a row told to be a third of the page when its text
+ * already fills half of it pushes the page's last area onto a page of its own
+ * — which is exactly what the first cut of this did, and it turned the
+ * on-course pass form into five pages.
+ *
+ * Returns nothing where the page is already full, leaving Word to size the
+ * rows as it did before.
+ */
+function appendixRowHeights(areas: (typeof FA_RUBRIC_APPENDIX)[number][], cols: number[]) {
+  const usable =
+    APPENDIX_PAGE.body -
+    APPENDIX_PAGE.heading -
+    APPENDIX_PAGE.headerRow -
+    APPENDIX_PAGE.slack;
+  const natural = areas.map((area) => appendixNaturalHeight(area, cols));
+  const spare = usable - natural.reduce((sum, height) => sum + height, 0);
+  if (spare <= 0) return null;
+  const share = Math.floor(spare / areas.length);
+  return natural.map((height) => height + share);
+}
+
+/**
  * FA's descriptor grid, which is the reference the six scores are given
  * against, on a page of its own.
  *
@@ -538,14 +641,6 @@ const APPENDIX_FILLS = ["A6A6A6", "EE0000", "FFC000", "00B050"];
  * sixth area ends up alone under a repeated header. Three and three is what
  * the on-course pass form asks for; see the note on `cOnCourseBlocks`.
  */
-/**
- * The height Blake set on the rubric's rows in Word, in twips.
- *
- * Three of these and a heading row come to a page of A4 landscape inside the
- * 1134 margins, which is the point of it.
- */
-const APPENDIX_ROW_HEIGHT = 2597;
-
 export function faRubricAppendix(
   cols: number[],
   o: { perPage?: number } = {},
@@ -554,7 +649,10 @@ export function faRubricAppendix(
     new TableRow({
       tableHeader: true,
       children: [
-        tc([para("Assessment Area", { bold: true, size: BODY })], { width: cols[0] }),
+        tc(
+          [para("Assessment Area", { bold: true, size: BODY, align: AlignmentType.CENTER })],
+          { width: cols[0], middle: true, pad: APPENDIX_PAD },
+        ),
         ...APPENDIX_LEVELS.map((level, i) =>
           tc(
             [
@@ -565,22 +663,21 @@ export function faRubricAppendix(
                 align: AlignmentType.CENTER,
               }),
             ],
-            { fill: APPENDIX_FILLS[i], width: cols[i + 1] },
+            {
+              fill: APPENDIX_FILLS[i],
+              width: cols[i + 1],
+              middle: true,
+              pad: APPENDIX_PAD,
+            },
           ),
         ),
       ],
     });
 
-  const areaRow = (area: (typeof FA_RUBRIC_APPENDIX)[number]) =>
+  const areaRow = (area: (typeof FA_RUBRIC_APPENDIX)[number], height: number | null) =>
     new TableRow({
       cantSplit: true,
-      // Off Blake's copy of 2026-11-24, where the rubric's rows are given a
-      // height rather than left to hug the shortest descriptor: three areas
-      // of this height fill the page they are on, which is what makes the
-      // appendix read as a reference page rather than three bands of text at
-      // the top of a sheet of white. A minimum, not a fixed height, so the
-      // longest descriptor still sets its own row.
-      height: { value: APPENDIX_ROW_HEIGHT, rule: HeightRule.ATLEAST },
+      height: height ? { value: height, rule: HeightRule.ATLEAST } : undefined,
       children: [
         tc(
           [
@@ -591,14 +688,14 @@ export function faRubricAppendix(
             }),
             ...area.heading.slice(1).map((sub) => bullet(sub)),
           ],
-          { width: cols[0], middle: true },
+          { width: cols[0], middle: true, pad: APPENDIX_PAD },
         ),
         ...area.levels.map((descriptor, i) =>
           tc(
             descriptor
               .split("\n")
               .map((line) => para(line, { size: SMALL, align: AlignmentType.CENTER })),
-            { width: cols[i + 1], middle: true },
+            { width: cols[i + 1], middle: true, pad: APPENDIX_PAD },
           ),
         ),
       ],
@@ -617,18 +714,28 @@ export function faRubricAppendix(
   // three, takes the break with it, and the rubric starts on page four with a
   // blank page in front of it. `pageBreakBefore` costs nothing where it
   // starts.
-  return pages.flatMap((areas) => [
-    para("Football Australia Coach Education Assessment Rubric", {
-      size: BODY,
-      bold: true,
-      align: AlignmentType.CENTER,
-      after: 6,
-      pageBreakBefore: true,
-    }),
-    new Table({
-      width: FULL_WIDTH,
-      columnWidths: cols,
-      rows: [header(), ...areas.map(areaRow)],
-    }),
-  ]);
+  return pages.flatMap((areas) => {
+    const heights = appendixRowHeights(areas, cols);
+    return [
+      para("Football Australia Coach Education Assessment Rubric", {
+        size: BODY,
+        bold: true,
+        align: AlignmentType.CENTER,
+        // Eleven points of air under the heading rather than three. FA's page
+        // sets the rubric off from its title; against a grid that now reaches
+        // the foot of the page, the old gap read as the heading being stuck to
+        // the table.
+        after: 11,
+        pageBreakBefore: true,
+      }),
+      new Table({
+        width: FULL_WIDTH,
+        columnWidths: cols,
+        rows: [
+          header(),
+          ...areas.map((area, i) => areaRow(area, heights?.[i] ?? null)),
+        ],
+      }),
+    ];
+  });
 }

@@ -58,18 +58,14 @@ export async function addStaffMember(
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     // Naming the conflict, because "already on staff" is misleading when the
-    // address belongs to the other product and the person is looking at a
-    // staff list that no longer shows it.
-    if (existing.role === "ASSESSOR") {
+    // address belongs to an account on a retired role and the person is
+    // looking at a staff list that doesn't show it.
+    if (existing.role === "ASSESSOR" || existing.role === "CLUB") {
       return {
         status: "error",
-        message: `${email} is a Club Development assessor. Assessors aren't coach-education staff — use a different address.`,
-      };
-    }
-    if (existing.role === "CLUB") {
-      return {
-        status: "error",
-        message: `${email} is a club administrator in Club Development. Use a different address.`,
+        message:
+          `${email} is an account on a retired role and can't be made staff. ` +
+          "Use a different address.",
       };
     }
     return { status: "error", message: `${email} is already on staff.` };
@@ -117,11 +113,11 @@ export async function createSignInLink(
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return { status: "error", message: "That account no longer exists." };
   if (user.role === "CLUB" || user.role === "ASSESSOR") {
-    // Mirrors the guard on the portal side, which won't mint a link for an
-    // ADMIN. Neither product hands out sign-in links for the other's accounts.
+    // An account on a retired role. `canSignIn` refuses it a session, so a
+    // link would only hand over a URL that fails.
     return {
       status: "error",
-      message: "That's a Club Development account. Issue its link from /cda/cdu.",
+      message: "That account is on a retired role and can no longer sign in.",
     };
   }
   if (!user.active) {
@@ -152,29 +148,14 @@ export async function updateStaffMember(formData: FormData) {
   }
 
   // Coach-education accounts only, checked here and not merely hidden from the
-  // page. Club Development's assessors and club administrators belong to the
-  // other product: promoting an assessor from here would hand them every
-  // club's assessment, and demoting one to COACH would strip the role their
-  // line-item allocations depend on. Those accounts are managed at /cda/cdu.
+  // page. CLUB and ASSESSOR are the retired roles: rows still carry them, and
+  // nothing on this page should quietly rewrite one into a coach-education
+  // role.
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, cdu: true },
+    select: { role: true },
   });
   if (!target || target.role === "CLUB" || target.role === "ASSESSOR") return;
-
-  // The last way into the Club Development Unit must not be closeable from a
-  // page about coach education. Somebody has to be able to run the cycle, and
-  // an empty Unit can only be refilled from inside the Unit.
-  const losesCdu =
-    target.cdu &&
-    (action === "revoke_cdu" || action === "make_educator" || action === "make_coach" ||
-      action === "deactivate");
-  if (losesCdu) {
-    const others = await prisma.user.count({
-      where: { cdu: true, role: "ADMIN", active: true, id: { not: userId } },
-    });
-    if (others === 0) return;
-  }
 
   if (action === "deactivate") {
     await prisma.user.update({ where: { id: userId }, data: { active: false } });
@@ -187,31 +168,11 @@ export async function updateStaffMember(formData: FormData) {
   } else if (action === "reactivate") {
     await prisma.user.update({ where: { id: userId }, data: { active: true } });
   } else if (action === "make_admin") {
-    // Promoting to admin does not hand over the Club Development Unit. That is
-    // its own grant now — the whole point of separating them — so an admin who
-    // should also run the cycle is given it deliberately, below.
     await prisma.user.update({ where: { id: userId }, data: { role: "ADMIN" } });
   } else if (action === "make_educator") {
-    await prisma.user.update({ where: { id: userId }, data: { role: "EDUCATOR", cdu: false } });
+    await prisma.user.update({ where: { id: userId }, data: { role: "EDUCATOR" } });
   } else if (action === "make_coach") {
-    // Dropping out of staff takes the Unit with it: a coach cannot hold it, and
-    // leaving the flag set would silently restore portal access the day
-    // somebody was promoted back.
-    await prisma.user.update({ where: { id: userId }, data: { role: "COACH", cdu: false } });
-  } else if (action === "grant_cdu" || action === "revoke_cdu") {
-    // Only meaningful on an admin, so granting it to anybody else is refused
-    // rather than stored and quietly ignored.
-    if (action === "grant_cdu" && target.role !== "ADMIN") return;
-    await prisma.user.update({
-      where: { id: userId },
-      data: { cdu: action === "grant_cdu" },
-    });
-    if (action === "revoke_cdu") {
-      // Their portal sessions are the access being withdrawn. Leaving them
-      // signed in would mean the revocation took effect whenever they next
-      // happened to sign out.
-      await prisma.session.deleteMany({ where: { userId } });
-    }
+    await prisma.user.update({ where: { id: userId }, data: { role: "COACH" } });
   } else if (action === "update") {
     await prisma.user.update({
       where: { id: userId },

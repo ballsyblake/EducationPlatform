@@ -131,7 +131,10 @@ const BAND_COLS = [3686, 4111, 3402, 3402];
 const SCORE_COLS = [3650, 36, 1028, 3083, 3402, 3402];
 /** The letter box and the signatures, which are one table on this form. */
 const SIGN_COLS = [2505, 7305, 1515, 3390];
-const APPENDIX_COLS = [2245, 3603, 3461, 3461, 3602];
+// FA's own grid: a narrow area column and four descriptor columns of equal
+// width. The four were transcribed a few twips apart from a scan and read as
+// ragged beside the even rows; equal is what the source page actually is.
+const APPENDIX_COLS = [2572, 3000, 3000, 3000, 3000];
 
 function span(from: number, count: number) {
   return SCORE_COLS.slice(from, from + count).reduce((sum, w) => sum + w, 0);

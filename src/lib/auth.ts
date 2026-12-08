@@ -60,6 +60,13 @@ export function coachPortalEnabled() {
  * must not keep browsing on a session minted before the switch flipped.
  */
 export function canSignIn(user: Pick<User, "role" | "active">) {
+  // CLUB and ASSESSOR are retired roles whose portal is gone from this repo,
+  // so those accounts have nowhere to land: refused here rather than
+  // redirected, because the only thing left to redirect them to is a
+  // coach-education page they have no business on. The role values stay in the
+  // enum so the rows they sit on still read — see `Role` in
+  // `prisma/schema.prisma`.
+  if (user.role === "CLUB" || user.role === "ASSESSOR") return false;
   return user.active && (coachPortalEnabled() || user.role !== "COACH");
 }
 
@@ -464,27 +471,7 @@ export function isStaff(user: Pick<User, "role"> | null | undefined) {
 }
 
 /**
- * Whether this account is in the Club Development Unit.
- *
- * Its own grant, not a consequence of being an admin — see `User.cdu`. An
- * account that is not an admin cannot hold it meaningfully, so both are
- * checked here and there is nowhere else to ask.
- */
-export function isCdu(user: Pick<User, "role" | "cdu"> | null | undefined) {
-  return user?.role === "ADMIN" && user.cdu === true;
-}
-
-/** A club administrator or an FQ assessor: the other product's accounts. */
-export function isCdaRole(user: Pick<User, "role"> | null | undefined) {
-  return user?.role === "CLUB" || user?.role === "ASSESSOR";
-}
-
-/**
  * Where an account belongs after signing in.
- *
- * One instance serves two products. A club administrator and an FQ assessor
- * have no business in the coach-education app at all, so they go straight to
- * the CDA portal.
  *
  * An educator lands on their own list rather than on a dashboard: it carries
  * every coach assigned to them and what each one still needs, which is the
@@ -493,7 +480,6 @@ export function isCdaRole(user: Pick<User, "role"> | null | undefined) {
  * Manage, and an admin is as likely to be enrolled on something as not.
  */
 export function homePathFor(user: Pick<User, "role">) {
-  if (isCdaRole(user)) return "/cda";
   return isEducator(user) ? "/educator" : "/dashboard";
 }
 
