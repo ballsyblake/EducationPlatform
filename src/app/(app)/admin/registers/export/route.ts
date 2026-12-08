@@ -1,5 +1,8 @@
 import { assessmentPlanDocx, docxFilename, planFilename } from "@/lib/assessment-plan-docx";
 import { isBDiploma } from "@/lib/assessment-plan-parts";
+import { outcomeOf } from "@/lib/c-on-course-docx";
+import { deriveAreaScores, scorable } from "@/lib/derived-scores";
+import { DELIVERY_AREAS, thresholdsFor } from "@/lib/delivery-rubric";
 import { requireAdmin } from "@/lib/auth";
 import { parsedRegisterSchema } from "@/lib/register-schema";
 import {
@@ -29,8 +32,26 @@ import { writeZip, type ZipFile } from "@/lib/zip";
 
 const CONTENT_TYPE = "application/zip";
 
+/**
+ * The six-area scores each document ends up carrying, and where they came
+ * from, so that somebody holding thirty letters can tell a score the register
+ * stated from one worked out off the write-ups without opening the files.
+ */
+function scoresFor(coach: RegisterCoach, register: ParsedRegister, derive: boolean) {
+  if (Object.keys(coach.scores ?? {}).length) return { from: "Register", scores: coach.scores };
+  if (!derive || isBDiploma(register) || !scorable(coach)) return { from: "", scores: null };
+  const thresholds = thresholdsFor({
+    qualification: register.qualification,
+    title: register.courseTitle,
+  });
+  const worked = deriveAreaScores(coach, register, outcomeOf(coach, register), thresholds);
+  return worked
+    ? { from: worked.anchor === "levels" ? "Write-ups" : "Outcome", scores: worked.scores }
+    : { from: "", scores: null };
+}
+
 /** The classification, as a file somebody can keep beside the documents. */
-function summaryCsv(register: ParsedRegister) {
+function summaryCsv(register: ParsedRegister, derive: boolean) {
   const esc = (value: string | number | null) => {
     const s = value === null ? "" : String(value);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -49,6 +70,8 @@ function summaryCsv(register: ParsedRegister) {
       "Classification",
       "Why",
       "Document",
+      "Six-area total",
+      "Scores from",
     ],
     ...register.coaches.map((coach) => [
       coach.position,
@@ -71,6 +94,12 @@ function summaryCsv(register: ParsedRegister) {
             ? "Feedback"
             : "On course pass"
           : "None",
+      ...(() => {
+        const { from, scores } = scoresFor(coach, register, derive);
+        if (!scores) return ["", ""];
+        const total = DELIVERY_AREAS.reduce((sum, area) => sum + (scores[area.code] ?? 0), 0);
+        return [total, from];
+      })(),
     ]),
   ];
   // A BOM, because this is opened in Excel on Windows and the coach names carry
@@ -83,10 +112,11 @@ async function docxFor(
   register: ParsedRegister,
   kind: "action plan" | "feedback",
   folder: string,
+  derive: boolean,
 ): Promise<ZipFile> {
   return {
     name: `${folder}/${planFilename(coach, kind, register)}`,
-    data: await assessmentPlanDocx([coach], register, kind),
+    data: await assessmentPlanDocx([coach], register, kind, undefined, derive),
   };
 }
 
@@ -97,6 +127,12 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const raw = String(form.get("register") ?? "");
   const want = String(form.get("kind") ?? "all");
+  // The checkbox on the review page, which is ticked by default and is the
+  // person's decision rather than the app's: scores worked out from the CETs'
+  // write-ups go on a document a coach signs, so somebody says so each time.
+  // An unchecked box posts nothing at all, which is why this reads the value
+  // rather than its presence being enough.
+  const derive = String(form.get("scores") ?? "") === "derive";
 
   let parsed;
   try {
@@ -116,15 +152,15 @@ export async function POST(request: Request) {
   for (const coach of register.coaches) {
     if (want === "awaiting") {
       if (awaitingJudgement(coach)) {
-        files.push(await docxFor(coach, register, "action plan", "to-be-assessed"));
+        files.push(await docxFor(coach, register, "action plan", "to-be-assessed", derive));
       }
       continue;
     }
     if (coach.verdict === "action_plan" && want !== "feedback") {
-      files.push(await docxFor(coach, register, "action plan", "action-plans"));
+      files.push(await docxFor(coach, register, "action plan", "action-plans", derive));
     }
     if (coach.verdict === "passed" && want !== "action-plans") {
-      files.push(await docxFor(coach, register, "feedback", "feedback"));
+      files.push(await docxFor(coach, register, "feedback", "feedback", derive));
     }
   }
 
@@ -138,7 +174,7 @@ export async function POST(request: Request) {
   // The summary travels with the documents. Somebody circulating thirty of
   // these needs to be able to say why each coach got the one they got, months
   // later, without the register in front of them.
-  files.push({ name: "summary.csv", data: summaryCsv(register) });
+  files.push({ name: "summary.csv", data: summaryCsv(register, derive) });
 
   const stem = docxFilename(
     [register.qualification, register.location].filter(Boolean).join(" ") || "register",

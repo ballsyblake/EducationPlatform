@@ -18,7 +18,8 @@ import {
   thresholdsFor,
   type DeliveryOutcome,
 } from "@/lib/delivery-rubric";
-import { cOnCourseBlocks } from "@/lib/c-on-course-docx";
+import { cOnCourseBlocks, outcomeOf } from "@/lib/c-on-course-docx";
+import { deriveAreaScores, scorable } from "@/lib/derived-scores";
 import {
   bActionPlanBlocks,
   bDocumentTitle,
@@ -583,19 +584,41 @@ export async function assessmentPlanDocx(
    * `strengths`, `gaps` and `outcome` are read by both.
    */
   filled?: Record<string, CoachFilled>,
+  /**
+   * Work the six areas out from the CETs' write-ups for a C Diploma coach the
+   * register scores nowhere — Blake's ask of 2026-12-08, after a Gold Coast
+   * register produced documents reading `Total Score x / 18` over six empty
+   * boxes. `derived-scores.ts` says how, and why it is not the 1-5 conversion
+   * this repository refuses elsewhere. Off, the boxes stay blank as before.
+   */
+  derive = false,
 ) {
   const b = isBDiploma(register);
   const competent = kind === "feedback";
   const margin = C_MARGIN;
   const title = b ? bDocumentTitle(register, competent) : documentTitle(register);
+  const thresholds = thresholdsFor({
+    qualification: register.qualification,
+    title: register.courseTitle,
+  });
 
   // The register's own six scores, where it carries them, fill the C forms'
   // `/3` cells — read, not derived: the eighteen-point registers score the
-  // areas themselves. A CET's scores handed back in `filled` still win.
+  // areas themselves. A CET's scores handed back in `filled` still win, and
+  // only where neither exists is anything worked out.
   const cFilled = (coach: RegisterCoach): CoachFilled | undefined => {
     const own = filled?.[coach.name];
-    if (own?.scores || !Object.keys(coach.scores ?? {}).length) return own;
-    return { ...own, scores: coach.scores };
+    if (own?.scores) return own;
+    if (Object.keys(coach.scores ?? {}).length) return { ...own, scores: coach.scores };
+    if (!derive || !scorable(coach)) return own;
+
+    // The outcome first, off everything but the scores, and then the scores
+    // inside it — never the other way round. `outcomeOf` reads `filled.scores`
+    // ahead of the register, so deriving first and asking after would be the
+    // document agreeing with itself rather than with the CETs.
+    const outcome = outcomeOf(coach, register, own);
+    const worked = deriveAreaScores(coach, register, outcome, thresholds);
+    return worked ? { ...own, scores: worked.scores, outcomeLevel: outcome } : own;
   };
 
   const blocksFor = (coach: RegisterCoach) =>

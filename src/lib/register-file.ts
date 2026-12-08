@@ -253,6 +253,25 @@ const BARE_NUMBER = /^\s*\d+[.)]?\s*$/;
 const PLACEHOLDERS = new Set(["block ?", "block", "play/practice", "n/a", "na", "-"]);
 
 /**
+ * The template's own prompt, left where the assessor should have typed over it.
+ *
+ * `Topic: (Insert Topic)` printed on the first delivery of both documents
+ * Blake sent back on 2026-12-08 — FQ's register ships with the prompt in the
+ * cell and an assessor who writes the topic into the comment instead leaves it
+ * standing. A coach's assessment telling them to insert a topic is worse than
+ * no topic line at all.
+ *
+ * Two shapes, and narrow on purpose: anything in brackets that opens with one
+ * of the prompt words, and a bare prompt of no more than three words. A
+ * write-up that happens to begin "Enter the practice earlier" is a real
+ * sentence, and the free-text `comment` goes through this same filter.
+ */
+const PROMPTS = [
+  /^\(\s*(?:insert|enter|select|choose|add)\b[^)]*\)$/i,
+  /^(?:insert|select|choose)\s+\w+(?:\s+\w+)?$/i,
+];
+
+/**
  * A shaded assessment cell, read as a level.
  *
  * Both 2026 registers shade the write-ups with Excel's own Bad / Neutral /
@@ -308,6 +327,7 @@ function parseDelivery(
     const lines = (found.get(key) ?? []).filter((l) => !BARE_NUMBER.test(l));
     const joined = lines.join("\n").trim();
     if (blank(joined) || PLACEHOLDERS.has(joined.toLowerCase())) return null;
+    if (PROMPTS.some((prompt) => prompt.test(joined))) return null;
     return joined;
   };
 
@@ -319,7 +339,11 @@ function parseDelivery(
   // two deliveries across the two registers. The rest belongs to the comment,
   // ahead of anything labelled.
   const topicLines = (value("topic") ?? "").split(/\r?\n/);
-  const topic = topicLines[0]?.trim() || null;
+  const firstLine = topicLines[0]?.trim() ?? "";
+  // The prompt is caught again here, because `value` sees the topic and the
+  // unlabelled write-up under it as one string and `(Insert Topic)` with three
+  // paragraphs after it matches nothing.
+  const topic = (PROMPTS.some((prompt) => prompt.test(firstLine)) ? "" : firstLine) || null;
   const strays = topicLines.slice(1).join("\n").trim();
   const labelled = value("comment");
   const comment = [strays, labelled].filter(Boolean).join("\n") || null;
