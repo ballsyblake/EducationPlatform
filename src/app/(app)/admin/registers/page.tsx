@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { RegisterForm } from "./register-form";
@@ -30,6 +31,25 @@ export default async function RegistersPage() {
 
       <section className="card card-pad">
         <RegisterForm />
+      </section>
+
+      {/* The other direction, and the one that comes first in a course's life:
+          a Foundation register is *written* from the Learning Centre export
+          before the course runs, where these documents are read off a register
+          after it. Linked from here rather than given its own tab because both
+          are "the register", and somebody arriving with a spreadsheet question
+          looks here. */}
+      <section className="card card-pad">
+        <p className="text-sm text-ink-700">
+          Starting a course rather than finishing one?{" "}
+          <Link
+            href="/admin/registers/attendance"
+            className="font-medium text-maroon-700 hover:underline"
+          >
+            Build the attendance register from its export
+          </Link>{" "}
+          and the roster is typed in for you.
+        </p>
       </section>
     </div>
   );
