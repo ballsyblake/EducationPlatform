@@ -1,6 +1,14 @@
 import "server-only";
 
-import { AlignmentType, CheckBox, PageBreak, Paragraph, Table, TableRow } from "docx";
+import {
+  AlignmentType,
+  CheckBox,
+  HeightRule,
+  PageBreak,
+  Paragraph,
+  Table,
+  TableRow,
+} from "docx";
 import {
   DELIVERY_AREAS,
   MAX_DELIVERY_POINTS,
@@ -23,7 +31,6 @@ import {
   estimateDeliveryLines,
   faRubricAppendix,
   quotedDiploma,
-  signOff,
   tc,
 } from "@/lib/assessment-plan-parts";
 import { FULL_WIDTH, para, text } from "@/lib/fq-docx";
@@ -106,11 +113,27 @@ const TOTAL_SPANS: [number, number][] = [
   [7, 2],
 ];
 
-const SIGN_COLS = [2505, 7305, 1515, 3276];
+/**
+ * The scoring rows' heights, in twips, both minimums.
+ *
+ * Off Blake's own copy of Aaron Dekker's form (2026-12-10). A row left to its
+ * content is one line tall, and the six boxes a CET writes a score into need
+ * to look like boxes. The same reasoning, and nearly the same numbers, as the
+ * 580-twip rows on the C action plan.
+ */
+const SCORE_ROW_HEIGHT = 740;
+const TOTAL_ROW_HEIGHT = 582;
+
 // FA's own grid: a narrow area column and four descriptor columns of equal
 // width. The four were transcribed a few twips apart from a scan and read as
 // ragged beside the even rows; equal is what the source page actually is.
-const APPENDIX_COLS = [2572, 3000, 3000, 3000, 3000];
+//
+// The area column is 2744 rather than the 2572 transcribed off the scan:
+// `Enhance/Educate` wrapped in it, which split the `Coaching` heading over
+// five lines on a page that was already the tighter of the two. Blake widened
+// it by hand on 2026-12-10 and the four descriptor columns give up 43 twips
+// each to pay for it.
+const APPENDIX_COLS = [2744, 2957, 2957, 2957, 2957];
 
 function span(from: number, count: number) {
   return SCORE_GRID.slice(from, from + count).reduce((sum, w) => sum + w, 0);
@@ -283,7 +306,12 @@ function practicalComments(coach: RegisterCoach): (Paragraph | Table)[] {
     // colour is the one the CET set. An unshaded delivery falls back to the
     // neutral grey rather than to the template's salmon, which means Not Yet
     // Competent on the same page.
-    ...deliveryTable(coach, TEXT_WIDTH, { headerFill: SHADE, byLevel: "fill", rating: false }),
+    ...deliveryTable(coach, TEXT_WIDTH, {
+      headerFill: SHADE,
+      byLevel: "fill",
+      rating: false,
+      spaced: true,
+    }),
   ];
 }
 
@@ -334,6 +362,11 @@ function scoreTable(
   });
 
   const marks = new TableRow({
+    // The two rows a CET writes on are given a height rather than left to hug
+    // one line of Arial. Blake set both by hand on 2026-12-10: a scoring grid
+    // whose rows are a line tall reads as a stack of rules with nowhere to
+    // write, which is the same fault the C action plan's 580-twip rows fixed.
+    height: { value: SCORE_ROW_HEIGHT, rule: HeightRule.ATLEAST },
     children: DELIVERY_AREAS.map((area, i) => {
       const score = scores?.[area.code];
       const [from, count] = AREA_SPANS[i];
@@ -390,6 +423,7 @@ function scoreTable(
   };
 
   const totals = new TableRow({
+    height: { value: TOTAL_ROW_HEIGHT, rule: HeightRule.ATLEAST },
     children: [
       tc(
         [
@@ -459,11 +493,9 @@ function narrativeBlock(
   // because it is four paragraphs of prose in a ruled box and FQ space it.
   // Three quarters of FQ's 160-twip gap, the same trim the action plan's
   // letter takes and for the same reason: this form is four fixed pages, and
-  // page two holds the scoring grid, the letter and the signatures. The
-  // checkbox on the total row and the handwriting on the signature lines are
-  // each a little taller than the Arial they replaced, which was enough to
-  // push a second CET's signature onto a page of its own. A point and a half
-  // between paragraphs nobody sees; the orphan everybody does.
+  // page two holds the scoring grid and the letter. It was tighter still when
+  // the signatures were under them, and the trim is kept now they are not —
+  // the scoring rows gained the height the sign-off gave up.
   const GAP = 60;
   const inner: Paragraph[] = [
     para(competent ? "FEEDBACK / FURTHER COMMENTS" : "ACTION PLAN / FURTHER COMMENTS", {
@@ -509,10 +541,17 @@ function narrativeBlock(
  *
  * ```
  * 1  who the coach is, and the CETs' feedback on each practical delivery
- * 2  the six areas, the grading scale, the covering letter and the sign-off
+ * 2  the six areas, the grading scale and the covering letter
  * 3  FA's rubric, the first three areas
  * 4  FA's rubric, the last three
  * ```
+ *
+ * No CET signature block. FQ's template has one and this form carried it
+ * until 2026-12-10, when Blake took it off his copy and asked for it off
+ * every on-course pass: a coach who passed on course is being told the
+ * result, not handed something to countersign. The C action plan and both B
+ * documents keep theirs, which is why `signOff` still lives in the shared
+ * parts.
  *
  * Blake asked for this on 2026-11-18, and it is a layout decision rather than
  * a cosmetic one: left to flow, the break landed in the middle of whichever
@@ -551,8 +590,6 @@ export function cOnCourseBlocks(
     scoreTable(outcome, thresholds, filled),
     para("", { size: 2 }),
     narrativeBlock(coach, register, outcome, filled),
-    para("", { size: 2 }),
-    signOff(coach, register, { columns: SIGN_COLS }),
     // Three areas a page, which splits FA's six evenly and puts its own break
     // in front of each. Even is the point: the descriptors are long and a
     // 5 + 1 split reads as an overflow rather than a reference.
