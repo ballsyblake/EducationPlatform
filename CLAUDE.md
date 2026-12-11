@@ -132,6 +132,7 @@ Courses, coursework, grading, the attendance register, hours and make-ups,
 post-course support, session footage and its feedback notes, the coaches list,
 the coach register.
 Libraries: `src/lib/{coursework,grading,support,support-rubric,attendance,coaches,footage}.ts`
+Before the course: `src/lib/{c-register,c-register-xlsx,fof-register,fof-register-xlsx,welcome-pack,welcome-pack-file,pdf}.ts`
 Coach register: `src/lib/{coach-db-file,coach-db,coach-db-schema,coach-register}.ts`
 Register exports: `src/lib/{zip,xlsx,register-file,register-schema,self-reflection-file,assessment-plan-parts,assessment-plan-docx,b-diploma-docx,b-diploma-rubric,fa-rubric-appendix}.ts`
 Data: `scripts/{extract-b-diploma-2026.py,import-b-diploma.ts,import-courses.ts}`
@@ -197,6 +198,35 @@ Four things about the importer that look like bugs and are not:
 import. That is only safe because nothing of FQ's own is stored on it; if you
 ever add a field somebody types, it stops being a cache and the delete-and-
 rewrite has to go.
+
+**The register is also written by the app, before the course.**
+`/admin/registers/c-diploma` takes a Learning Centre participant export and
+hands back FQ's 2027 C Diploma register with `Course Info` and `Data From FALC`
+filled in, plus the pre-course welcome pack as a PDF.
+`/admin/registers/attendance` does the Foundation of Football register the same
+way. Four things to know before changing either:
+
+- **The template is patched, not rebuilt** — unzipped, two sheets' XML
+  rewritten, zipped back. Every library that round-trips a workbook drops the
+  x14 extension validations, which is most of the dropdowns.
+- **Cached formula values have to go.** `fullCalcOnLoad` on the workbook is not
+  enough: LibreOffice recalculated only the volatile cells and left the
+  Attendance sheet's names reading `0`, which is what FQ's last save cached
+  there. `dropCachedValues` strips the `<v>` off every formula on the
+  Attendance and Assessment sheets.
+- **Strings go in `sharedStrings.xml`, not inline.** An inline string is the
+  simpler write and is what the Foundation builder uses, but LibreOffice
+  evaluates a *reference* to one as `0` — and this register's whole point is
+  that three sheets read those cells by formula.
+- **Twenty-five is the roster**, because that is how many rows the Attendance
+  sheet is wired for.
+
+The welcome pack is a PDF this repository writes (`src/lib/pdf.ts`: A4,
+Helvetica's four base-14 faces with the Adobe metrics embedded for measuring,
+justified wrap, one JPEG, link annotations). There is no .docx-to-PDF anywhere
+in the deployment and there is not going to be one. FQ's cover page is their
+own page 1 rendered once at 150 dpi and committed; their copy is transcribed in
+`welcome-pack.ts`, and when FQ change the pack it changes there.
 
 **A register is read in the app, and never imported by it.** `/admin/registers`
 takes an `.xlsx` register, parses it (`src/lib/register-file.ts`, on a zip and
