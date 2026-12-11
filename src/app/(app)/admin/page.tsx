@@ -178,12 +178,19 @@ export default async function AdminPage() {
               <p className="mt-2 text-sm text-ink-700">
                 Need the attendance register instead?{" "}
                 <Link
+                  href="/admin/registers/c-diploma"
+                  className="font-medium text-maroon-700 hover:underline"
+                >
+                  Build the C Diploma register and welcome pack
+                </Link>{" "}
+                or{" "}
+                <Link
                   href="/admin/registers/attendance"
                   className="font-medium text-maroon-700 hover:underline"
                 >
-                  Build it from the same export
-                </Link>
-                .
+                  the Foundation of Football one
+                </Link>{" "}
+                from the same export.
               </p>
             </div>
             <div className="card card-pad">
