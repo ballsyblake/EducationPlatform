@@ -240,6 +240,7 @@ export function deliveryCell(
   color?: string,
   rating = true,
   spaced = false,
+  assessor = true,
 ) {
   const line = (label: string, value: string | null) =>
     value
@@ -252,7 +253,12 @@ export function deliveryCell(
       : [];
 
   const blocks: Paragraph[] = [
-    ...line("Assessor", delivery.assessor),
+    // `Assessor` is dropped from the on-course pass, Blake 2026-12-11: that
+    // form goes to a coach who passed, and which CET watched which session is
+    // the register's record rather than something the coach is being told.
+    // The other three forms still carry it — see `assessor` on
+    // `deliveryTable`.
+    ...(assessor ? line("Assessor", delivery.assessor) : []),
     ...line("When", delivery.block),
     ...line("Component", delivery.component),
     ...line("Topic", delivery.topic),
@@ -336,6 +342,11 @@ export function deliveryTable(
      * documents are laid out too tightly to afford it.
      */
     spaced?: boolean;
+    /**
+     * Name the CET who watched the session above their write-up. Every form
+     * does but the on-course pass, which Blake took it off on 2026-12-11.
+     */
+    assessor?: boolean;
   } = {},
 ): (Paragraph | Table)[] {
   if (!coach.deliveries.length) {
@@ -379,6 +390,7 @@ export function deliveryTable(
               o.byLevel === "text" && d.level ? LEVEL_TEXT[d.level] : undefined,
               o.rating ?? true,
               o.spaced ?? false,
+              o.assessor ?? true,
             ),
           ),
         }),
@@ -420,12 +432,17 @@ const CHARS_PER_LINE = 50;
  */
 export const PAGE_ONE_LINES = 34;
 
-export function estimateDeliveryLines(coach: RegisterCoach) {
+export function estimateDeliveryLines(coach: RegisterCoach, o: { assessor?: boolean } = {}) {
   const wrapped = (value: string | null) =>
     value ? Math.max(1, Math.ceil(value.length / CHARS_PER_LINE)) : 0;
   const cell = (delivery: RegisterDelivery) => {
     let lines = 0;
-    for (const value of [delivery.assessor, delivery.block, delivery.component, delivery.topic]) {
+    for (const value of [
+      ...(o.assessor === false ? [] : [delivery.assessor]),
+      delivery.block,
+      delivery.component,
+      delivery.topic,
+    ]) {
       lines += wrapped(value);
     }
     if (delivery.comment) {

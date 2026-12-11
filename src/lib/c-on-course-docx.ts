@@ -72,9 +72,10 @@ import type { CoachFilled } from "@/lib/assessment-plan-docx";
  *    so the shared `candidateBlock` serves it.
  *
  * **What it fills in, and what it leaves blank.** Everything the register
- * holds: the course facts, every practical delivery's assessor, block,
+ * holds bar one field: the course facts, every practical delivery's block,
  * component, topic, write-up and action steps, and the per-delivery NYC/C/HC
- * level as the heading's colour with no 1-5 number printed. The six `/3` cells
+ * level as the heading's colour with no 1-5 number printed. The CET's name
+ * over the write-up is the field left off, Blake's ask of 2026-12-11. The six `/3` cells
  * and the total are blank unless somebody hands them in through `filled`,
  * because no 2026 register carries a rubric score — see the note at the head of
  * `register-file.ts`. The covering paragraph is the one thing this form settles
@@ -312,6 +313,11 @@ function practicalComments(coach: RegisterCoach): (Paragraph | Table)[] {
       byLevel: "fill",
       rating: false,
       spaced: true,
+      // No `Assessor:` line. Blake, 2026-12-11: this form is what a coach who
+      // passed is sent, and the CET's name over the write-up reads as part of
+      // the feedback. The register keeps the record and the other three forms
+      // keep the line.
+      assessor: false,
     }),
   ];
 }
@@ -589,7 +595,7 @@ export function cOnCourseBlocks(
     // where a self-reflection follows, because that table is a section of its
     // own and starting it four rows down a page of somebody else's writing
     // splits its heading off from the instruction under it.
-    ...(filled?.selfReflection || estimateDeliveryLines(coach) <= PAGE_ONE_LINES
+    ...(filled?.selfReflection || estimateDeliveryLines(coach, { assessor: false }) <= PAGE_ONE_LINES
       ? [new Paragraph({ children: [new PageBreak()] })]
       : [para("", { size: 2 })]),
     // The coach's own reflection, where FQ have one back, on its own pages
