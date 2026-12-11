@@ -171,6 +171,20 @@ export default async function AdminPage() {
                 </Link>{" "}
                 and its roster comes with it.
               </p>
+              {/* The same export, the other thing FQ do with it. Beside the
+                  cohort link rather than on a page of its own, because
+                  somebody holding a fresh export is in one of these two
+                  moments and will not think to look under Action plans. */}
+              <p className="mt-2 text-sm text-ink-700">
+                Need the attendance register instead?{" "}
+                <Link
+                  href="/admin/registers/attendance"
+                  className="font-medium text-maroon-700 hover:underline"
+                >
+                  Build it from the same export
+                </Link>
+                .
+              </p>
             </div>
             <div className="card card-pad">
               <CreateCourseForm />
