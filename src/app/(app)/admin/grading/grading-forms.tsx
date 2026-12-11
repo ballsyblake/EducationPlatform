@@ -92,7 +92,7 @@ export function ReviewAttemptForm({
       <input type="hidden" name="attemptId" value={attemptId} />
 
       {answers.map((answer) => (
-        <div key={answer.id} className="rounded-lg border border-ink-200 p-3">
+        <div key={answer.id} className="rounded border border-ink-200 p-3">
           <p className="text-sm font-medium text-ink-800">{answer.prompt}</p>
           <p className="prose-note mt-2 rounded bg-ink-50 px-3 py-2">
             {answer.text?.trim() || <em className="text-ink-400">No answer given</em>}

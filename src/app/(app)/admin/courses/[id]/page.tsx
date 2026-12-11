@@ -187,7 +187,8 @@ export default async function ManageCoursePage({ params }: { params: Promise<{ i
             <form action={standing.closed ? reopenCourse : closeCourse} className="mt-4">
               <input type="hidden" name="courseId" value={course.id} />
               <SubmitButton
-                className={standing.closed ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+                className={standing.closed ? "chip"
+                : "chip-on"}
                 pendingLabel={standing.closed ? "Reopening…" : "Closing…"}
                 // Closing with loose ends is allowed — somebody may have judged
                 // them acceptable — but not by accident.
@@ -307,7 +308,7 @@ export default async function ManageCoursePage({ params }: { params: Promise<{ i
                 placeholder="Not rated"
                 className="input"
               />
-              <p className="hint">
+              <p className="hint measure">
                 The FQ rating a coach has to reach, out of 5 — 2.5 on every AFC/FA diploma. Leave
                 it blank and the course isn&apos;t rated; set it and anyone rated below it shows
                 up on{" "}
@@ -348,7 +349,7 @@ export default async function ManageCoursePage({ params }: { params: Promise<{ i
         {course.days.length === 0 && (
           <section className="card card-pad">
             <h2 className="text-lg font-semibold text-ink-900">Delivery days</h2>
-            <p className="mt-1 text-sm text-ink-500">
+            <p className="mt-1 text-sm text-ink-500 measure">
               No days yet, so there is no register to keep and no hours for anybody to be
               measured against.{" "}
               <Link
@@ -390,7 +391,7 @@ export default async function ManageCoursePage({ params }: { params: Promise<{ i
 
             <div className="grid gap-2 sm:grid-cols-3">
               {course.days.map((day) => (
-                <div key={day.id} className="rounded-lg border border-ink-200 px-3 py-2">
+                <div key={day.id} className="rounded border border-ink-200 px-3 py-2">
                   <p className="text-xs font-semibold text-ink-700">Day {day.dayNo}</p>
                   <p className="text-xs text-ink-500">
                     {day.weekday ? `${day.weekday}, ` : ""}
@@ -634,7 +635,7 @@ export default async function ManageCoursePage({ params }: { params: Promise<{ i
                   <Link
                     key={quiz.id}
                     href={`/admin/courses/${course.id}/quizzes/${quiz.id}`}
-                    className="card card-pad block hover:shadow-md"
+                    className="card card-pad block hover:"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>

@@ -59,9 +59,9 @@ export function ImportForm({ courseId, hasDays }: { courseId: string; hasDays: b
             type="file"
             accept=".csv,text/csv"
             onChange={(e) => void onFile(e.target.files?.[0])}
-            className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-700 hover:file:bg-ink-200"
+            className="input-file"
           />
-          <p className="hint">
+          <p className="hint measure">
             Straight out of the FA learning system — Status, Username, First and Last Name,
             External System Id, Email. Extra columns are ignored, so an event with its own
             prerequisite questions imports the same way.{" "}
@@ -149,7 +149,7 @@ export function ImportForm({ courseId, hasDays }: { courseId: string; hasDays: b
             </p>
           )}
           {!hasDays && (
-            <p className="text-xs text-ink-500">
+            <p className="text-xs text-ink-500 measure">
               This cohort has no days on its register yet, so nobody&rsquo;s age can be worked
               out from their date of birth. Add the days and import again to fill them in.
             </p>

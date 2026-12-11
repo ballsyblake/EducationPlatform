@@ -26,8 +26,13 @@ export function NavLinks({ links }: { links: NavLink[] }) {
     .filter((l) => matches(pathname, l.href))
     .reduce<string | null>((best, l) => (best && best.length >= l.href.length ? best : l.href), null);
 
+  // Wrapped, not scrolled. These tabs used to sit in an `overflow-x-auto`
+  // strip, and an admin's row of them is wider than the bar: the last two —
+  // Attendance register and Coach register — ran off the right-hand edge with
+  // no scrollbar and nothing to say they were there, so the only way to reach
+  // a page was to know its URL.
   return (
-    <nav className="flex items-center gap-1 overflow-x-auto">
+    <nav className="flex flex-wrap items-center gap-1">
       {links.map((link) => {
         const active = link.href === activeHref;
 
@@ -36,10 +41,13 @@ export function NavLinks({ links }: { links: NavLink[] }) {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+            /* A tab is marked by a rule under the word, not by a filled pill.
+               Eleven filled pills across a maroon bar read as eleven buttons;
+               the rule says which section you are in and nothing else. */
+            className={`-mb-px border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
               active
-                ? "bg-maroon-700 text-white"
-                : "text-white/80 hover:bg-maroon-700 hover:text-white"
+                ? "border-maroon-600 font-semibold text-maroon-700"
+                : "border-transparent font-medium text-ink-600 hover:border-ink-300 hover:text-ink-900"
             }`}
           >
             {link.label}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
-import { Badge, EmptyState, PageHeader, StatTile } from "@/components/ui";
+import { Badge, EmptyState, PageHeader, StatTile, SPINE } from "@/components/ui";
 import { staffCourseIds } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { countTasks, getAssessorQueue, type AssessorTask } from "@/lib/educator";
@@ -54,7 +54,7 @@ export default async function AssessorPage() {
         subtitle="Everybody assigned to you who still needs something, and what each of them needs."
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
         <StatTile
           label="To watch deliver"
           value={counts.deliver}
@@ -130,7 +130,12 @@ export default async function AssessorPage() {
                   <Link
                     key={task.kind}
                     href={task.href}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ink-50 px-3 py-2 hover:bg-ink-100"
+                    /* The job's own colour on the left edge, the way a level is
+                       a fill colour on a register cell: the row says what kind
+                       of job it is before it is read. */
+                    className={`flex flex-wrap items-center justify-between gap-2 border-l-[3px] bg-ink-50 px-3 py-2 hover:bg-ink-100 ${
+                      SPINE[task.overdue ? "bad" : TASK[task.kind].tone]
+                    }`}
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <Badge tone={task.overdue ? "bad" : TASK[task.kind].tone}>
@@ -145,7 +150,7 @@ export default async function AssessorPage() {
                       )}
                     </div>
                     <span className="text-sm font-medium whitespace-nowrap text-maroon-700">
-                      {TASK[task.kind].action} →
+                      {TASK[task.kind].action}
                     </span>
                   </Link>
                 ))}

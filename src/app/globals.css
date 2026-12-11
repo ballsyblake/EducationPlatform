@@ -61,7 +61,10 @@
 
   /* Gibson is the brand typeface. It is licensed, so it isn't bundled — the
      guidelines name Arial as the substitute when Gibson is unavailable, which
-     is what renders unless a licensed Gibson webfont is added to the page. */
+     is what renders unless a licensed Gibson webfont is added to the page.
+     Drop one in as `@font-face { font-family: Gibson; … }` and every heading,
+     figure and table in the app picks it up with no other change: nothing here
+     names Arial directly. */
   --font-brand: "Gibson", Arial, Helvetica, sans-serif;
 }
 
@@ -69,17 +72,50 @@
   color-scheme: light;
 }
 
+/* ---------------------------------------------------------------------------
+   The look, and where it comes from.
+
+   This program's own artefacts are a register workbook and a signed assessment
+   form. In the register a judgement is *a fill colour on a cell* — there is no
+   column for it (see src/lib/register-file.ts). So the app is built like the
+   paperwork it produces rather than like a dashboard:
+
+   - White is the working surface, not a card floating on grey. Structure comes
+     from rules and from one maroon mark, so a screen and the Word document it
+     exports read as the same organisation's paper.
+   - Status is a squared-off tint, the shape of a shaded cell, never a pill.
+   - Figures stand on a coloured spine instead of inside a box, so four of them
+     in a row are four readings and not four identical tiles.
+   - Numbers are tabular everywhere. A rating column that doesn't line up is
+     the one thing a register must never do.
+
+   Radii are 3-4px throughout: enough to not look like a wireframe, far too
+   little to read as a card. There are no shadows in the app chrome at all.
+--------------------------------------------------------------------------- */
+
 body {
-  @apply bg-ink-50 font-brand text-ink-900 antialiased;
+  @apply bg-white font-brand text-ink-800 antialiased;
 }
 
 @layer components {
+  /* A panel, not a card: it sits on the page rather than above it. */
   .card {
-    @apply rounded-xl border border-ink-200 bg-white shadow-sm;
+    @apply rounded border border-ink-200 bg-white;
   }
 
   .card-pad {
     @apply p-5;
+  }
+
+  /* A panel's own heading, with the rule that separates it from its contents.
+     Tinted rather than white so a titled panel reads as a section of the page
+     and an untitled one reads as a single object. */
+  .panel-head {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-ink-200 bg-ink-50 px-5 py-3;
+  }
+
+  .panel-title {
+    @apply text-sm font-semibold text-ink-800;
   }
 
   /* Tailwind v4 only lets @apply pull in real utilities, so each button variant
@@ -88,7 +124,7 @@ body {
   .btn-primary,
   .btn-secondary,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold
+    @apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-semibold
            transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
 
@@ -97,7 +133,7 @@ body {
   }
 
   .btn-secondary {
-    @apply border border-ink-300 bg-white text-ink-800 hover:bg-ink-100;
+    @apply border border-ink-300 bg-white text-ink-800 hover:border-ink-400 hover:bg-ink-50;
   }
 
   /* The palette contains no red, so destructive actions are distinguished by
@@ -110,9 +146,35 @@ body {
     @apply px-3 py-1.5 text-xs;
   }
 
+  /* A filter or a tab in a row of them. Chosen reads as a maroon rule under the
+     word, the way a tab is marked everywhere else in the app, rather than as a
+     filled pill — a row of eight filled pills is eight buttons competing with
+     the table they filter. */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded border border-transparent px-3 py-1.5 text-sm
+           font-medium text-ink-600 transition-colors hover:bg-ink-50 hover:text-ink-900;
+  }
+
+  .chip-on {
+    @apply inline-flex items-center gap-1.5 rounded border border-ink-200 bg-white px-3 py-1.5 text-sm
+           font-semibold text-maroon-700 shadow-[inset_0_-2px_0_0_var(--color-maroon-600)];
+  }
+
   .input {
-    @apply w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-sm text-ink-900
+    @apply w-full rounded border border-ink-300 bg-white px-3 py-2 text-sm text-ink-900
            placeholder:text-ink-400 focus:border-maroon-600 focus:ring-2 focus:ring-maroon-600/25
+           focus:outline-none;
+  }
+
+  /* A file field. The browser's own control reads as "Choose File | No file
+     chosen" in a face that is not the app's, which on a page whose whole job is
+     taking a register was the loudest thing on it. The button half is restyled
+     as a secondary button and the text half says what will be read. */
+  .input-file {
+    @apply w-full cursor-pointer rounded border border-ink-300 bg-white py-1.5 pr-3 pl-1.5 text-sm
+           text-ink-600 file:mr-3 file:cursor-pointer file:rounded file:border file:border-ink-300
+           file:bg-ink-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink-800
+           hover:file:bg-ink-100 focus:border-maroon-600 focus:ring-2 focus:ring-maroon-600/25
            focus:outline-none;
   }
 
@@ -121,25 +183,114 @@ body {
   }
 
   .hint {
-    @apply mt-1 text-xs text-ink-500;
+    @apply mt-1 max-w-[72ch] text-xs leading-relaxed text-ink-500;
   }
 
+  /* The shape of a shaded cell in the register, which is where a judgement
+     actually lives in this program. Squared off, not a pill, and set tight. */
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 text-xs font-medium;
   }
 
   /* Main headlines are SemiBold, all caps and tracked out, to match the logo
      (guidelines 2.D). Sub-headlines and body stay in sentence case. */
   .headline {
-    @apply font-semibold tracking-[0.08em] uppercase;
+    @apply font-semibold tracking-[0.06em] uppercase;
   }
 
+  /* The one mark the page is built around: a short length of Maroon under the
+     title, over a hairline that runs the full width. It is the touchline the
+     content sits inside, and it is the only piece of decoration in the app. */
+  .masthead-rule {
+    @apply relative mt-3 h-px w-full bg-ink-200
+           before:absolute before:top-[-1.5px] before:left-0 before:h-[4px] before:w-14
+           before:bg-maroon-600 before:content-[''];
+  }
+
+  /* Small labels. Sentence case: the page's own title carries the brand's caps,
+     and repeating them over every figure and field turned the caps into the
+     app's default voice rather than its headline. */
   .section-title {
-    @apply text-xs font-semibold tracking-[0.08em] text-ink-500 uppercase;
+    @apply text-xs font-medium text-ink-500;
+  }
+
+  /* A reading measure for explanatory copy. Tables and meta lines want the
+     whole width; a paragraph somebody has to read does not. */
+  .measure {
+    @apply max-w-[72ch];
   }
 
   .prose-note {
     @apply text-sm leading-relaxed whitespace-pre-wrap text-ink-700;
+  }
+
+  /* A figure standing on a coloured spine. The colour is the reading's tone,
+     so a row of them is scannable by colour before it is read. */
+  .figure-spine {
+    @apply border-l-[3px] py-0.5 pl-3;
+  }
+
+  /* ----------------------------------------------------------------------
+     Tables. Every list in this app is a register of something, so they are
+     set like one: a ruled head, hairline rows, and figures that line up.
+     --------------------------------------------------------------------- */
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .data-table thead tr {
+    @apply border-b-2 border-ink-300 text-left;
+  }
+
+  .data-table th {
+    @apply px-3 py-2.5 text-xs font-semibold text-ink-600;
+  }
+
+  .data-table tbody tr {
+    @apply border-b border-ink-100;
+  }
+
+  .data-table tbody tr:last-child {
+    @apply border-b-0;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-ink-50;
+  }
+
+  .data-table td {
+    @apply px-3 py-3 align-middle;
+  }
+
+  /* Any cell holding a measurement: ratings, hours, scores, counts. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+}
+
+/* Figures and data read as columns wherever they appear, not only in tables. */
+.num,
+.data-table td,
+.data-table th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keyboard focus, visible on every control. The page is white and the panels
+   are white, so the browser's default hairline outline disappeared against
+   both: this is Maroon, offset, and it never relies on a background. */
+:where(a, button, [role="button"], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-maroon-600);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

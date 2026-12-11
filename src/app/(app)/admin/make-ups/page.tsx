@@ -154,7 +154,7 @@ export default async function MakeUpsPage({
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-3">
         <StatTile
           label="Days to make up"
           value={totalLabel(outstanding)}
@@ -182,7 +182,7 @@ export default async function MakeUpsPage({
         <h2 className="mb-1 text-lg font-semibold text-ink-900">
           {includeSettled ? "The ledger" : "Open make-ups"}
         </h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Each of these follows the coach, not the course. Mark one made up when the day is sat —
           wherever it was sat — and waive it when an educator decides it need not be.
         </p>
@@ -203,7 +203,7 @@ export default async function MakeUpsPage({
 
       <section>
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Short, with nothing raised</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Time missing against the days each course has actually taken. Nothing here is a debt yet
           — an educator decides that, and can do it from this page.
         </p>

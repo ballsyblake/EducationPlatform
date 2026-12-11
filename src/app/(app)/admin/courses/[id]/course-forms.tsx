@@ -58,7 +58,7 @@ export function SupportDeadlineField({
         onChange={(e) => setValue(e.target.value)}
         className="input"
       />
-      <p className="hint">
+      <p className="hint measure">
         When support referred off this course has to be finished by. Every case opened on it
         inherits this date; one coach can be given their own on their case.
         {suggestion && value !== suggestion && (
@@ -129,9 +129,9 @@ export function MaterialForm({ courseId }: { courseId: string }) {
             id="material-file"
             name="file"
             type="file"
-            className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-700 hover:file:bg-ink-200"
+            className="input-file"
           />
-          <p className="hint">
+          <p className="hint measure">
             Session plans, PDFs or images. Post video as a link instead — uploads are capped,
             and YouTube/Vimeo play inline.
           </p>
@@ -478,7 +478,7 @@ export function QuestionForm({ quizId, courseId }: { quizId: string; courseId: s
       )}
 
       {kind === "SHORT_ANSWER" && (
-        <p className="rounded-lg bg-ink-100 px-3 py-2 text-sm text-ink-600">
+        <p className="rounded bg-ink-100 px-3 py-2 text-sm text-ink-600 measure">
           Written answers can&apos;t be auto-graded — this quiz will land in your grading queue
           after a coach submits it.
         </p>

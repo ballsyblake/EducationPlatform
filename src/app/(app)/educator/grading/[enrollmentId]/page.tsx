@@ -31,7 +31,7 @@ function planSteps(actionPlan: string | null) {
 /**
  * The assessment of one coach's delivery — Football Australia's own form.
  *
- * This is where "Write up →" on the grading queue goes. It used to go to the
+ * This is where "Write up" on the grading queue goes. It used to go to the
  * course's assessor page, which is a register with a roll on it and twenty-five
  * names to open; an educator who had just watched one coach deliver arrived at
  * the paperwork for everybody else. This page is one coach, one session, laid
@@ -136,13 +136,13 @@ export default async function DeliveryAssessmentPage({
               target="_blank"
               className="btn-secondary btn-sm"
             >
-              Assessment document →
+              Assessment document
             </Link>
             <Link
               href={`/admin/courses/${enrollment.courseId}/assess`}
               className="btn-secondary btn-sm"
             >
-              The whole course →
+              The whole course
             </Link>
           </div>
         }
@@ -155,7 +155,7 @@ export default async function DeliveryAssessmentPage({
           <Avatar user={coach} size="md" />
           <div className="min-w-0">
             <p className="headline text-lg text-ink-900">{coach.name}</p>
-            <p className="text-xs tracking-[0.08em] text-ink-500 uppercase">Coach</p>
+            <p className="text-xs font-medium text-ink-500">Coach</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Badge tone={deliveries.length ? "ok" : "muted"}>
@@ -179,15 +179,15 @@ export default async function DeliveryAssessmentPage({
       <section className="mb-6">
         <h2 className="section-title mb-2">Assessment rating guide</h2>
         <div className="card overflow-hidden">
-          <table className="w-full text-sm">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-ink-200 bg-ink-50 text-left">
+              <tr>
                 <th className="px-4 py-2 font-semibold text-ink-700">Score</th>
                 <th className="px-4 py-2 font-semibold text-ink-700">Level</th>
                 <th className="px-4 py-2 font-semibold text-ink-700">Description</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-200">
+            <tbody>
               {DELIVERY_LEVELS.map((level) => (
                 <tr key={level.score}>
                   <td className="px-4 py-2 font-semibold text-ink-900">{level.score}</td>
@@ -221,7 +221,7 @@ export default async function DeliveryAssessmentPage({
 
       <section className="mt-10">
         <h2 className="mb-1 text-lg font-semibold text-ink-900">The course&apos;s word on this coach</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Separate from the session above, and the other half of what this queue is counting. The
           course rating is a judgement across everything {coach.name.split(" ")[0]} delivered
           rather than a total of their sessions, it moves the outcome on the register with it, and

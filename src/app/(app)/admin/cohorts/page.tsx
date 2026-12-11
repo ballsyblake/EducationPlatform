@@ -48,7 +48,7 @@ export default async function CohortsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
         <StatTile label="Running" value={live.length} hint="Published and not closed" />
         {/* Enrolments, not people: a coach sitting two cohorts is two of these,
             and calling it "coaches" would quietly disagree with the Coaches
@@ -151,13 +151,13 @@ export default async function CohortsPage() {
                     href={`/admin/courses/${row.id}/register`}
                     className="font-medium text-maroon-700 hover:underline"
                   >
-                    Register →
+                    Register
                   </Link>
                   <Link
                     href={`/admin/coaches?course=${row.id}`}
                     className="font-medium text-maroon-700 hover:underline"
                   >
-                    Coaches →
+                    Coaches
                   </Link>
                 </div>
               </section>

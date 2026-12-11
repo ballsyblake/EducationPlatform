@@ -54,7 +54,7 @@ export function QuizForm({
               {question.choices.map((choice) => (
                 <label
                   key={choice.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-ink-200 px-3 py-2 text-sm hover:bg-ink-50 has-checked:border-maroon-400 has-checked:bg-maroon-50"
+                  className="flex cursor-pointer items-start gap-3 rounded border border-ink-200 px-3 py-2 text-sm hover:bg-ink-50 has-checked:border-maroon-400 has-checked:bg-maroon-50"
                 >
                   <input
                     type="radio"

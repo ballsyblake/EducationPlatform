@@ -59,7 +59,7 @@ export function CreateCourseForm() {
           placeholder="2.5"
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           The FQ rating a coach has to reach, out of 5. 2.5 on every AFC/FA diploma. Leave it
           blank if the course isn&apos;t rated.
         </p>

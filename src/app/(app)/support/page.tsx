@@ -27,7 +27,7 @@ export default async function SupportIndexPage() {
               <Link
                 key={supportCase.id}
                 href={`/support/${supportCase.id}`}
-                className="card card-pad block hover:shadow-md"
+                className="card card-pad block hover:"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

@@ -89,7 +89,7 @@ export function AddStaffForm({
         (state.invite ? (
           <InviteCallout invite={state.invite} message={state.message} />
         ) : (
-          <p className="rounded-lg bg-maroon-50 px-3 py-2 text-sm text-maroon-800">{state.message}</p>
+          <p className="rounded bg-maroon-50 px-3 py-2 text-sm text-maroon-800">{state.message}</p>
         ))}
 
       <SubmitButton className="btn-primary w-full" pendingLabel="Adding…">

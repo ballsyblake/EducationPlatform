@@ -85,7 +85,7 @@ export default async function GradesPage() {
         subtitle="Everything that's been scored or reviewed, newest first."
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
         <StatTile
           label="Average"
           value={summary.average === null ? "—" : `${summary.average}%`}
@@ -130,8 +130,8 @@ export default async function GradesPage() {
                         className="mt-1 inline-block text-xs font-medium text-maroon-700 hover:underline"
                       >
                         {supportCase.status === "SUCCESSFUL"
-                          ? "Passed through post-course support →"
-                          : "Post-course support →"}
+                          ? "Passed through post-course support"
+                          : "Post-course support"}
                       </Link>
                     )}
                   </div>
@@ -159,7 +159,7 @@ export default async function GradesPage() {
             const pct = percentage(entry.score, entry.max);
             const performance = band(pct);
             return (
-              <Link key={entry.key} href={entry.href} className="card card-pad block hover:shadow-md">
+              <Link key={entry.key} href={entry.href} className="card card-pad block hover:">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-xs text-ink-500">
@@ -186,7 +186,7 @@ export default async function GradesPage() {
                 </div>
 
                 {entry.feedback && (
-                  <p className="prose-note mt-3 rounded-lg bg-ink-50 px-3 py-2">
+                  <p className="prose-note mt-3 rounded bg-ink-50 px-3 py-2">
                     {entry.feedback}
                   </p>
                 )}

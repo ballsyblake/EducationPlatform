@@ -51,7 +51,7 @@ export default async function CoursesPage() {
             <Link
               key={course.id}
               href={`/courses/${course.id}`}
-              className="card card-pad transition-shadow hover:shadow-md"
+              className="card card-pad transition-shadow hover:"
             >
               <div className="mb-3">
                 {course.season && <p className="section-title">{course.season}</p>}

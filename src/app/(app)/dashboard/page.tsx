@@ -98,24 +98,24 @@ export default async function DashboardPage() {
       {openCase && (
         <Link
           href={`/support/${openCase.id}`}
-          className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-maroon-300 bg-maroon-50 px-5 py-4 transition-colors hover:bg-maroon-100"
+          className="mb-4 flex items-center justify-between gap-4 border-l-[3px] border-maroon-600 bg-maroon-50 px-5 py-4 transition-colors hover:bg-maroon-100"
         >
           <div>
             <p className="font-semibold text-maroon-800">
-              Post-course support · {openCase.course.title}
+              Post-course support — {openCase.course.title}
             </p>
             <p className="text-sm text-maroon-700">
               {stageOf(openCase, deadlineInForce(openCase).date).next}
             </p>
           </div>
-          <span className="text-sm font-semibold whitespace-nowrap text-maroon-800">Open →</span>
+          <span className="text-sm font-semibold whitespace-nowrap text-maroon-800">Open</span>
         </Link>
       )}
 
       {owedMinutes > 0 && (
         <Link
           href={`/courses/${owed[0].enrollment.courseId}`}
-          className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-highlight-orange/40 bg-status-orange-bg px-5 py-4 transition-colors"
+          className="mb-4 flex items-center justify-between gap-4 border-l-[3px] border-highlight-orange bg-status-orange-bg px-5 py-4 transition-colors"
         >
           <div>
             {/* Days, because a day is what the coach will go and sit. Under a
@@ -139,7 +139,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <span className="text-sm font-semibold whitespace-nowrap text-status-orange-fg">
-            See your register →
+            See your register
           </span>
         </Link>
       )}
@@ -147,7 +147,7 @@ export default async function DashboardPage() {
       {supportQueue > 0 && (
         <Link
           href="/admin/support"
-          className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-maroon-300 bg-maroon-50 px-5 py-4 transition-colors hover:bg-maroon-100"
+          className="mb-4 flex items-center justify-between gap-4 border-l-[3px] border-maroon-600 bg-maroon-50 px-5 py-4 transition-colors hover:bg-maroon-100"
         >
           <div>
             <p className="font-semibold text-maroon-800">
@@ -158,7 +158,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <span className="text-sm font-semibold whitespace-nowrap text-maroon-800">
-            Open support →
+            Open support
           </span>
         </Link>
       )}
@@ -166,22 +166,22 @@ export default async function DashboardPage() {
       {queue && queue.total > 0 && (
         <Link
           href="/admin/grading"
-          className="mb-6 flex items-center justify-between rounded-xl border border-highlight-orange/40 bg-status-orange-bg px-5 py-4 transition-colors hover:bg-status-orange-bg"
+          className="mb-4 flex items-center justify-between border-l-[3px] border-highlight-orange bg-status-orange-bg px-5 py-4 transition-colors"
         >
           <div>
             <p className="font-semibold text-status-orange-fg">
               {queue.total} item{queue.total === 1 ? "" : "s"} waiting on your feedback
             </p>
             <p className="text-sm text-status-orange-fg">
-              {queue.submissions} submission{queue.submissions === 1 ? "" : "s"} ·{" "}
+              {queue.submissions} submission{queue.submissions === 1 ? "" : "s"} and{" "}
               {queue.attempts} quiz attempt{queue.attempts === 1 ? "" : "s"}
             </p>
           </div>
-          <span className="text-sm font-semibold text-status-orange-fg">Open grading →</span>
+          <span className="text-sm font-semibold text-status-orange-fg">Open grading</span>
         </Link>
       )}
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
         <StatTile label="Courses" value={courseCount} />
         <StatTile
           label="Open items"
@@ -237,7 +237,7 @@ export default async function DashboardPage() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-ink-900">Recently graded</h2>
             <Link href="/grades" className="text-sm font-medium text-maroon-700 hover:underline">
-              All grades &amp; feedback →
+              All grades &amp; feedback
             </Link>
           </div>
           <TaskList tasks={recentlyGraded} />

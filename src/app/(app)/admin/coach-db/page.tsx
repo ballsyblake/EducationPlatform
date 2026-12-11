@@ -162,7 +162,7 @@ export default async function CoachDbPage({
 
       {summary.coaches > 0 && (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-5">
             <StatTile label="Coaches" value={summary.coaches} />
             <StatTile
               label="Rated by FQ"
@@ -221,10 +221,10 @@ export default async function CoachDbPage({
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs uppercase tracking-wide text-ink-500">Qualification</span>
+              <span className="text-xs font-medium text-ink-500">Qualification</span>
               <Link
                 href={href({ qualification: undefined })}
-                className={filters.qualification ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+                className={filters.qualification ? "chip" : "chip-on"}
               >
                 Any
               </Link>
@@ -233,7 +233,7 @@ export default async function CoachDbPage({
                   key={q.name}
                   href={href({ qualification: q.name })}
                   className={
-                    filters.qualification === q.name ? "btn-primary btn-sm" : "btn-secondary btn-sm"
+                    filters.qualification === q.name ? "chip-on" : "chip"
                   }
                 >
                   {q.name} ({q.count})
@@ -242,10 +242,10 @@ export default async function CoachDbPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs uppercase tracking-wide text-ink-500">Region</span>
+              <span className="text-xs font-medium text-ink-500">Region</span>
               <Link
                 href={href({ region: undefined })}
-                className={filters.region ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+                className={filters.region ? "chip" : "chip-on"}
               >
                 Any
               </Link>
@@ -254,7 +254,7 @@ export default async function CoachDbPage({
                   key={r.region}
                   href={href({ region: r.region })}
                   className={
-                    filters.region === r.region ? "btn-primary btn-sm" : "btn-secondary btn-sm"
+                    filters.region === r.region ? "chip-on" : "chip"
                   }
                 >
                   {r.region} ({r.count})
@@ -275,8 +275,8 @@ export default async function CoachDbPage({
             </p>
             {page.rows.length ? (
               <div className="card overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
+                <table className="data-table">
+                  <thead>
                     <tr>
                       <th className="px-4 py-2 font-medium">Coach</th>
                       <th className="px-3 py-2 font-medium">Club</th>
@@ -287,7 +287,7 @@ export default async function CoachDbPage({
                       <th className="px-3 py-2 font-medium">Courses</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-ink-200">
+                  <tbody>
                     {page.rows.map((row) => (
                       <Row key={row.userId} row={row} />
                     ))}

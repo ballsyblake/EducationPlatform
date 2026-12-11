@@ -209,7 +209,7 @@ export function CourseRoster({
                     ref={d.id === defaultDayId ? openDay : undefined}
                     type="button"
                     onClick={() => setDayId(d.id)}
-                    className={`shrink-0 rounded-lg px-3 py-1.5 text-left text-xs ${
+                    className={`shrink-0 rounded px-3 py-1.5 text-left text-xs ${
                       d.id === day.id
                         ? "bg-maroon-600 text-white"
                         : "text-ink-600 hover:bg-ink-200"
@@ -494,7 +494,7 @@ function RosterRow({
                 href={`/educator/grading/${coach.id}`}
                 className="text-xs font-medium text-maroon-700 hover:underline"
               >
-                Score it on FA&apos;s rubric →
+                Score it on FA&apos;s rubric
               </a>
             </div>
             <DeliveryForm
@@ -554,7 +554,7 @@ function DeliveryCard({
       </div>
 
       {delivery.comment && (
-        <p className="prose-note mt-3 rounded-lg bg-ink-50 px-3 py-2">{delivery.comment}</p>
+        <p className="prose-note mt-3 rounded bg-ink-50 px-3 py-2">{delivery.comment}</p>
       )}
       {delivery.actions.length > 0 && (
         <>
@@ -860,7 +860,7 @@ function CoachResultForm({ coach, threshold }: { coach: CoachEntry; threshold: n
           placeholder={`How ${coach.name.split(" ")[0]} is going on the course as a whole.`}
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           Goes in the register&apos;s Comments column against this coach, and reads alongside
           their result.
         </p>
@@ -873,7 +873,7 @@ function CoachResultForm({ coach, threshold }: { coach: CoachEntry; threshold: n
         <FormError message={state.status === "error" ? state.message : null} />
         <FormSuccess message={state.status === "ok" ? state.message : null} />
         {!settled && value !== null && value < threshold && (
-          <p className="text-xs text-ink-500">
+          <p className="text-xs text-ink-500 measure">
             Below the pass mark — they show up as a candidate on the support desk, and referring
             them is a decision somebody makes after the conversation.
           </p>

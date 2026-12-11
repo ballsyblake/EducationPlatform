@@ -177,9 +177,9 @@ export function CoachAttendanceGrid({
       <input type="hidden" name="courseId" value={courseId} />
 
       <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-ink-200 bg-ink-50">
+            <tr>
               <th className="sticky left-0 z-10 bg-ink-50 px-4 py-2 text-left font-semibold text-ink-700">
                 Coach
               </th>
@@ -207,7 +207,7 @@ export function CoachAttendanceGrid({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-200">
+          <tbody>
             {rows.map((row) => {
               const sat = rowMinutes(row.id);
               const short = Math.max(0, requiredFor(row.id) - sat);
@@ -411,9 +411,9 @@ export function StaffAttendanceGrid({
       <input type="hidden" name="courseId" value={courseId} />
 
       <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-ink-200 bg-ink-50">
+            <tr>
               <th className="sticky left-0 z-10 bg-ink-50 px-4 py-2 text-left font-semibold text-ink-700">
                 Name
               </th>
@@ -432,7 +432,7 @@ export function StaffAttendanceGrid({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-200">
+          <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="hover:bg-ink-50">
                 <td className="sticky left-0 z-10 bg-white px-4 py-2 whitespace-nowrap">
@@ -542,9 +542,9 @@ export function ResultsTable({
       <input type="hidden" name="courseId" value={courseId} />
 
       <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold text-ink-700">
+            <tr>
               <th className="px-4 py-2">Coach</th>
               <th className="px-2 py-2">Hours</th>
               <th className="px-2 py-2 text-center">Att.</th>
@@ -556,7 +556,7 @@ export function ResultsTable({
               <th className="px-2 py-2">Comments</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-200">
+          <tbody>
             {rows.map((row) => {
               const v = values[row.id];
               const band = bandFor(v.rating);

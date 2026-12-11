@@ -83,16 +83,16 @@ export function NewCourseForm() {
             type="file"
             accept=".csv,text/csv"
             onChange={(e) => void onFile(e.target.files?.[0])}
-            className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-700 hover:file:bg-ink-200"
+            className="input-file"
           />
-          <p className="hint">
+          <p className="hint measure">
             The participant export, under the name the Learning Centre gives it — the file name
             is where the venue and the stream come from.
           </p>
         </div>
 
         {suggestion && (
-          <div className="space-y-4 rounded-xl bg-ink-50 p-4">
+          <div className="space-y-4 rounded bg-ink-50 p-4">
             <div>
               <p className="section-title">From the file</p>
               <p className="text-xs text-ink-500">
@@ -195,7 +195,7 @@ export function NewCourseForm() {
               </div>
             </div>
 
-            <p className="text-xs text-ink-500">
+            <p className="text-xs text-ink-500 measure">
               The cohort is created unpublished, with no days and no course team: the export
               carries neither, and a schedule is not something to guess at. Add the days on the
               register and the team on the course page, then publish it.
@@ -259,7 +259,7 @@ export function NewCourseForm() {
               Columns ignored: {plan.unknownColumns.map((c) => truncate(c)).join("; ")}.
             </p>
           )}
-          <p className="text-xs text-ink-500">
+          <p className="text-xs text-ink-500 measure">
             Ages stay blank until the cohort has days on its register — an age is an age on a
             day. Import the same file again afterwards and they fill in.
           </p>

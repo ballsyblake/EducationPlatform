@@ -97,22 +97,15 @@ export default async function CoachProfilePage({
 
   return (
     <>
-      <div className="mb-6">
+      <div className="mb-7">
         <Link
           href="/admin/coaches"
           className="mb-2 inline-block text-sm text-ink-500 hover:text-maroon-700"
         >
           ← Coaches
         </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="headline text-2xl text-ink-900">{displayName(enrollment.user)}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-500">
-              <span>{enrollment.course.title}</span>
-              {enrollment.clubName && <span>· {enrollment.clubName}</span>}
-              {enrollment.track === "CATCH_UP" && <span>· catching up</span>}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+          <h1 className="headline text-xl text-ink-900">{displayName(enrollment.user)}</h1>
           <div className="flex flex-wrap gap-2">
             <Link href={`/educator/grading/${enrollment.id}`} className="btn-primary btn-sm">
               Write up a delivery
@@ -125,7 +118,7 @@ export default async function CoachProfilePage({
               target="_blank"
               className="btn-secondary btn-sm"
             >
-              Print view →
+              Print view
             </Link>
             {/* A plain link, not a form or a fetch: the browser's own download
                 is what the response asks for, and anything cleverer in front
@@ -135,9 +128,16 @@ export default async function CoachProfilePage({
             </a>
           </div>
         </div>
+        {/* The page's one mark, the same as every other page's. */}
+        <div className="masthead-rule" />
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-600">
+          <span>{enrollment.course.title}</span>
+          {enrollment.clubName && <span>· {enrollment.clubName}</span>}
+          {enrollment.track === "CATCH_UP" && <span>· catching up</span>}
+        </p>
       </div>
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
         <StatTile
           label="Hours"
           value={formatHours(hours.effectiveMinutes)}
@@ -181,7 +181,7 @@ export default async function CoachProfilePage({
             </Badge>
           )}
           <Link href="/admin/make-ups" className="text-xs underline hover:text-maroon-700">
-            The make-up ledger →
+            The make-up ledger
           </Link>
         </p>
       )}

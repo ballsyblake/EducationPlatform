@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 
 export type Tone = "muted" | "good" | "ok" | "warn" | "bad" | "info";
 
-/* Badges are small, so this is where the highlight colours earn their keep —
-   used as tints behind dark text, per "sparingly … to add brightness". */
+/* A judgement in this program is a fill colour on a register cell, so a badge
+   is set as one: a square-cornered tint behind dark text, not a pill. The
+   highlight colours earn their keep here, per "sparingly … to add brightness". */
 const TONE_CLASSES: Record<Tone, string> = {
   muted: "bg-ink-100 text-ink-600",
   good: "bg-status-green-bg text-status-green-fg",
@@ -31,7 +32,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6">
+    <div className="mb-7">
       {breadcrumb && (
         <Link
           href={breadcrumb.href}
@@ -40,14 +41,16 @@ export function PageHeader({
           ← {breadcrumb.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
           {/* Main headlines: SemiBold, all caps, tracked out to match the logo (2.D). */}
-          <h1 className="headline text-2xl text-ink-900">{title}</h1>
-          {subtitle && <div className="mt-1 text-sm text-ink-500">{subtitle}</div>}
+          <h1 className="headline text-xl text-ink-900">{title}</h1>
         </div>
         {action}
       </div>
+      {/* The page's one mark: a short length of Maroon on a full-width hairline. */}
+      <div className="masthead-rule" />
+      {subtitle && <div className="mt-3 max-w-[70ch] text-sm text-ink-600">{subtitle}</div>}
     </div>
   );
 }
@@ -62,13 +65,25 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <p className="font-semibold text-ink-700">{title}</p>
-      {description && <p className="max-w-md text-sm text-ink-500">{description}</p>}
+    <div className="flex flex-col items-start gap-2 border border-dashed border-ink-200 bg-ink-50 px-6 py-10">
+      <p className="font-semibold text-ink-800">{title}</p>
+      {description && <p className="max-w-[60ch] text-sm text-ink-600">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
+
+/* A spine in the reading's own tone. Used by figures, and by any row that
+   carries a judgement — which is the register's own device, where a level is a
+   fill colour on the cell and nothing else. */
+export const SPINE: Record<Tone, string> = {
+  muted: "border-ink-300",
+  good: "border-status-green-fg",
+  ok: "border-maroon-400",
+  warn: "border-highlight-orange",
+  bad: "border-maroon-600",
+  info: "border-maroon-400",
+};
 
 export function StatTile({
   label,
@@ -91,28 +106,30 @@ export function StatTile({
     muted: "text-ink-900",
     // Green, so an all-clear figure doesn't read as an alarm in Maroon.
     good: "text-status-green-fg",
-    ok: "text-status-blue-fg",
+    ok: "text-maroon-800",
     warn: "text-status-orange-fg",
     bad: "text-maroon-800",
-    info: "text-status-blue-fg",
+    info: "text-maroon-800",
   };
   const body = (
     <>
-      <p className="section-title">{label}</p>
-      <p className={`mt-1 text-2xl font-bold ${accent[tone]}`}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-ink-500">{hint}</p>}
+      <p className={`num text-[1.75rem] leading-none font-bold tracking-tight ${accent[tone]}`}>
+        {value}
+      </p>
+      <p className="mt-1.5 text-sm font-medium text-ink-700">{label}</p>
+      {hint && <p className="mt-0.5 text-xs text-ink-500">{hint}</p>}
     </>
   );
 
   if (href) {
     return (
-      <Link href={href} className="card card-pad block hover:bg-ink-50">
+      <Link href={href} className={`figure-spine block ${SPINE[tone]} hover:border-maroon-600`}>
         {body}
       </Link>
     );
   }
 
-  return <div className="card card-pad">{body}</div>;
+  return <div className={`figure-spine ${SPINE[tone]}`}>{body}</div>;
 }
 
 export function ProgressBar({ value, tone = "good" }: { value: number; tone?: Tone }) {
@@ -129,23 +146,31 @@ export function ProgressBar({ value, tone = "good" }: { value: number; tone?: To
   };
   return (
     <div
-      className="h-2 w-full overflow-hidden rounded-full bg-ink-200"
+      className="h-1.5 w-full overflow-hidden bg-ink-100"
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className={`h-full rounded-full ${fill[tone]}`} style={{ width: `${pct}%` }} />
+      <div className={`h-full ${fill[tone]}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;
-  return <p className="rounded-lg bg-maroon-50 px-3 py-2 text-sm text-maroon-700">{message}</p>;
+  return (
+    <p className="border-l-[3px] border-maroon-600 bg-maroon-50 px-3 py-2 text-sm text-maroon-800">
+      {message}
+    </p>
+  );
 }
 
 export function FormSuccess({ message }: { message?: string | null }) {
   if (!message) return null;
-  return <p className="rounded-lg bg-maroon-50 px-3 py-2 text-sm text-maroon-800">{message}</p>;
+  return (
+    <p className="border-l-[3px] border-status-green-fg bg-status-green-bg px-3 py-2 text-sm text-status-green-fg">
+      {message}
+    </p>
+  );
 }

@@ -79,13 +79,13 @@ export default async function CoachSupportCasePage({
             {supportCase.plan && (
               <>
                 <p className="section-title mt-4 mb-1">What was asked of you</p>
-                <p className="prose-note rounded-lg bg-ink-50 px-3 py-2">{supportCase.plan}</p>
+                <p className="prose-note rounded bg-ink-50 px-3 py-2">{supportCase.plan}</p>
               </>
             )}
             {supportCase.reason && (
               <>
                 <p className="section-title mt-4 mb-1">Why you were referred</p>
-                <p className="prose-note rounded-lg bg-ink-50 px-3 py-2">{supportCase.reason}</p>
+                <p className="prose-note rounded bg-ink-50 px-3 py-2">{supportCase.reason}</p>
               </>
             )}
           </section>
@@ -208,7 +208,7 @@ export default async function CoachSupportCasePage({
                       </div>
 
                       {attempt.feedback && (
-                        <p className="prose-note mb-3 rounded-lg bg-ink-50 px-3 py-2">
+                        <p className="prose-note mb-3 rounded bg-ink-50 px-3 py-2">
                           {attempt.feedback}
                         </p>
                       )}

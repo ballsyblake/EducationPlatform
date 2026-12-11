@@ -50,7 +50,7 @@ export function SubmissionForm({
             name="files"
             type="file"
             multiple
-            className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-700 hover:file:bg-ink-200"
+            className="input-file"
           />
           <p className="hint">
             PDFs, documents or images. For video, ask your coordinator to post it as a link.

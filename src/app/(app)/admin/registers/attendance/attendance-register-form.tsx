@@ -98,16 +98,16 @@ export function AttendanceRegisterForm() {
             type="file"
             accept=".csv,text/csv"
             onChange={(e) => void onFile(e.target.files?.[0])}
-            className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-700 hover:file:bg-ink-200"
+            className="input-file"
           />
-          <p className="hint">
+          <p className="hint measure">
             The participant export, under the name the Learning Centre gives it — the file name
             is where the venue comes from.
           </p>
         </div>
 
         {suggestion && (
-          <div className="space-y-4 rounded-xl bg-ink-50 p-4">
+          <div className="space-y-4 rounded bg-ink-50 p-4">
             <div>
               <p className="section-title">From the file</p>
               <p className="text-xs text-ink-500">
@@ -197,7 +197,7 @@ export function AttendanceRegisterForm() {
                   onChange={(e) => set("courseDate")(e.target.value)}
                   className="input"
                 />
-                <p className="hint">
+                <p className="hint measure">
                   Not in the export — nothing in it carries a schedule. Blank is fine; the
                   column is there to be filled in.
                 </p>
@@ -208,7 +208,7 @@ export function AttendanceRegisterForm() {
               <button type="submit" className="btn-primary" disabled={!rows.length}>
                 Download the register
               </button>
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-ink-500 measure">
                 FQ&rsquo;s own template with the roster written in — its dropdowns, the 1&ndash;5
                 descriptors on the Info Box tab and its print settings all intact. Gender,
                 attendance, the rating and the CET notes come back blank: they are the
@@ -221,9 +221,9 @@ export function AttendanceRegisterForm() {
 
       {preview.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-ink-200 text-left text-xs uppercase tracking-wide text-ink-500">
+              <tr>
                 <th className="py-2 pr-3 font-medium">Username</th>
                 <th className="py-2 pr-3 font-medium">Name</th>
                 <th className="py-2 pr-3 font-medium">Courses</th>
@@ -233,7 +233,7 @@ export function AttendanceRegisterForm() {
                 <th className="py-2 font-medium">On FALC</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-200">
+            <tbody>
               {preview.map((row, at) => (
                 <tr key={`${row.username ?? "row"}-${at}`}>
                   <td className="whitespace-nowrap py-2 pr-3">{row.username ?? "—"}</td>

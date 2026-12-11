@@ -44,7 +44,7 @@ export function VideoSubmissionForm({
           placeholder="https://www.youtube.com/watch?v=…"
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           YouTube or Vimeo plays right on your educator&apos;s page. Set it to unlisted rather than
           private — private film can&apos;t be opened by anyone but you, which is the most common
           reason a review stalls.
@@ -75,9 +75,9 @@ export function VideoSubmissionForm({
           name="files"
           type="file"
           multiple
-          className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-700 hover:file:bg-ink-200"
+          className="input-file"
         />
-        <p className="hint">
+        <p className="hint measure">
           The plan you ran to, and anything else on paper. Don&apos;t upload the film itself —
           send it as a link above.
         </p>

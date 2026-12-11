@@ -305,19 +305,19 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
         action={
           <span className="flex flex-wrap gap-2">
             <Link href={`/admin/courses/${course.id}/assess`} className="btn-secondary btn-sm">
-              Attendance &amp; feedback →
+              Attendance &amp; feedback
             </Link>
             <Link href="/admin/make-ups" className="btn-secondary btn-sm">
-              Hours desk →
+              Hours desk
             </Link>
             <Link href="/admin/support" className="btn-secondary btn-sm">
-              Post-course support →
+              Post-course support
             </Link>
           </span>
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-5">
         <StatTile label="On the roster" value={main.length} hint={`${catchUps.length} catching up`} />
         <StatTile
           label="Attendance"
@@ -359,7 +359,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
       {catchUps.length > 0 && (
         <section className="mb-10">
           <h2 className="mb-1 text-lg font-semibold text-ink-900">Catch-ups and deferrals</h2>
-          <p className="mb-3 text-sm text-ink-500">
+          <p className="mb-3 text-sm text-ink-500 measure">
             Coaches making up hours or deferred in from an earlier intake. Kept apart from the
             roster because their attendance is partial by design.
           </p>
@@ -375,7 +375,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
 
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Who&apos;s who</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Take a photo of each coach on the first morning and the register stops being a list of
           strangers — for whoever is assessing their delivery in Block 3, and for the educator who
           wasn&apos;t there for Block 1. Shown to coach education staff and to the coach
@@ -401,7 +401,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
 
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Moves and part intakes</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Not everybody does all nine days of the course they are listed on. Say which days a coach
           was actually here, and they stop being measured against the ones they weren&apos;t —
           rather than reading as somebody who didn&apos;t turn up.
@@ -421,7 +421,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
 
           <div className="px-5 py-4">
             <p className="mb-1 text-sm font-medium text-ink-900">Record a move</p>
-            <p className="mb-3 text-xs text-ink-500">
+            <p className="mb-3 text-xs text-ink-500 measure">
               Closes their time here, opens it on the other course, and takes any hours they still
               owe with them.
             </p>
@@ -432,7 +432,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
 
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Days to make up</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Time missed becomes a debt when an educator says so, not automatically — a course still
           running has blanks everywhere, and turning each one into an obligation would bury the few
           that matter. Raise one here and it follows the coach across courses.
@@ -498,7 +498,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
 
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Results</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           The rating is a judgement across everything the coach delivered, not an average of their
           sessions. Changing it moves the outcome with it.
         </p>
@@ -531,7 +531,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
       </section>
 
       {belowMark.length > 0 && (
-        <p className="mt-6 rounded-lg bg-maroon-50 px-4 py-3 text-sm text-maroon-800">
+        <p className="mt-6 rounded bg-maroon-50 px-4 py-3 text-sm text-maroon-800">
           {belowMark.length} coach{belowMark.length === 1 ? "" : "es"} on this course{" "}
           {belowMark.length === 1 ? "is" : "are"} rated below {threshold}. The rubric calls that
           post-course support — they appear as candidates on{" "}

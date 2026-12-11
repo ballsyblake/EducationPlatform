@@ -50,13 +50,13 @@ function MaterialBody({ material }: { material: MaterialView }) {
     return (
       <div className="mt-3 space-y-2">
         {isVideo && (
-          <video controls preload="metadata" className="w-full rounded-lg bg-black">
+          <video controls preload="metadata" className="w-full rounded bg-black">
             <source src={src} type={material.upload.mimeType} />
           </video>
         )}
         {isImage && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={material.title} className="max-h-96 rounded-lg border border-ink-200" />
+          <img src={src} alt={material.title} className="max-h-96 rounded border border-ink-200" />
         )}
         <div className="flex items-center gap-3 text-xs text-ink-500">
           <a href={src} target="_blank" rel="noreferrer" className="font-medium text-maroon-700 hover:underline">
@@ -76,7 +76,7 @@ function MaterialBody({ material }: { material: MaterialView }) {
     return (
       <div className="mt-3 space-y-2">
         {embed && (
-          <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
+          <div className="aspect-video w-full overflow-hidden rounded bg-black">
             <iframe
               src={embed}
               title={material.title}
