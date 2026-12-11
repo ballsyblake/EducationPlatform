@@ -137,7 +137,11 @@ const SIGN_COLS = [2505, 7305, 1515, 3390];
 // FA's own grid: a narrow area column and four descriptor columns of equal
 // width. The four were transcribed a few twips apart from a scan and read as
 // ragged beside the even rows; equal is what the source page actually is.
-const APPENDIX_COLS = [2572, 3000, 3000, 3000, 3000];
+//
+// The same five columns as the on-course pass form, widened area column and
+// all — see the note there. The two C forms are at the same margins and print
+// the same grid, so a difference between them here would only ever be drift.
+const APPENDIX_COLS = [2744, 2957, 2957, 2957, 2957];
 
 function span(from: number, count: number) {
   return SCORE_COLS.slice(from, from + count).reduce((sum, w) => sum + w, 0);
@@ -187,7 +191,12 @@ function practicalComments(coach: RegisterCoach): (Paragraph | Table)[] {
     // colour is the one the CET set. An unshaded delivery falls back to the
     // neutral grey rather than to the template's salmon, which means Not Yet
     // Competent on the same page.
-    ...deliveryTable(coach, TEXT_WIDTH, { headerFill: SHADE, byLevel: "fill", rating: false }),
+    ...deliveryTable(coach, TEXT_WIDTH, {
+      headerFill: SHADE,
+      byLevel: "fill",
+      rating: false,
+      spaced: true,
+    }),
   ];
 }
 
@@ -443,7 +452,12 @@ function scoreTable(thresholds: ReturnType<typeof thresholdsFor>, filled?: Coach
  * to two different widths when the text in them differs, which on a letter
  * whose length is a coach's write-ups is every document.
  */
-function narrativeRow(coach: RegisterCoach, register: ParsedRegister, filled?: CoachFilled) {
+function narrativeRow(
+  coach: RegisterCoach,
+  register: ParsedRegister,
+  filled?: CoachFilled,
+  o: { pageBreakBefore?: boolean } = {},
+) {
   const qualification = quotedDiploma(register.qualification);
   // `after` is twips at half a point each — `pt()` in `fq-docx.ts` — so FQ's
   // own 160-twip gap between these paragraphs is 80 here, not 8. The rest of
@@ -457,7 +471,21 @@ function narrativeRow(coach: RegisterCoach, register: ParsedRegister, filled?: C
   // between paragraphs and nobody can see it; the orphan, everybody can.
   const GAP = 60;
   const inner: Paragraph[] = [
-    para("ACTION PLAN / FURTHER COMMENTS", { bold: true, size: BODY, after: GAP }),
+    // The break belongs to this heading rather than to a paragraph of its
+    // own above the table — the same reasoning as the rubric page's, and it
+    // was this document that proved it a second time. A lone break paragraph
+    // still needs a line's height on the page it leaves, and a coach whose
+    // write-ups overran page one leaves the scoring table ending at the foot
+    // of page two with no line to spare: the break paragraph is pushed onto
+    // page three, takes the break with it, and the letter starts on page four
+    // behind a blank page. `pageBreakBefore` on the first paragraph of the
+    // table's first row costs nothing where it starts.
+    para("ACTION PLAN / FURTHER COMMENTS", {
+      bold: true,
+      size: BODY,
+      after: GAP,
+      pageBreakBefore: o.pageBreakBefore,
+    }),
     para(NARRATIVE.opening(qualification), { size: BODY, after: GAP }),
     para(NARRATIVE.framing, { size: BODY, after: GAP }),
   ];
@@ -515,6 +543,8 @@ function coachBlocks(coach: RegisterCoach, register: ParsedRegister, filled?: Co
   // one thing that moves everything under them. See `estimateDeliveryLines`.
   const overflows = estimateDeliveryLines(coach) > PAGE_ONE_LINES;
   const reflection = filled?.selfReflection;
+  // Whether the letter and the signatures start a page of their own.
+  const letterBreak = overflows && !reflection;
 
   return [
     candidateBlock(coach, register),
@@ -550,12 +580,15 @@ function coachBlocks(coach: RegisterCoach, register: ParsedRegister, filled?: Co
     // Not where a reflection intervened: the break after *it* already put the
     // scoring at the head of a fresh page, so nothing below is pushed down,
     // and a second break here would leave the letter alone on a page.
-    ...(overflows && !reflection
-      ? [new Paragraph({ children: [new PageBreak()] })]
-      : [para("", { size: 2 })]),
+    //
+    // The break itself rides on the letter's own heading rather than on a
+    // paragraph here — see `narrativeRow`. A lone break paragraph needs a
+    // line's height on the page it leaves, and on an overrunning document
+    // there is none to spare, which put a blank page in front of the letter.
+    ...(letterBreak ? [] : [para("", { size: 2 })]),
     signOff(coach, register, {
       columns: SIGN_COLS,
-      before: [narrativeRow(coach, register, filled)],
+      before: [narrativeRow(coach, register, filled, { pageBreakBefore: letterBreak })],
     }),
     // Three areas a page, which splits FA's six evenly and puts its own break
     // in front of each. Even is the point: the descriptors are long and a

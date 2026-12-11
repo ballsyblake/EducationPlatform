@@ -179,13 +179,23 @@ export function isBDiploma(register: ParsedRegister) {
 
 /* ------------------------------ Page blocks ------------------------------- */
 
-/** The templates' four-cell candidate block, in their own column widths. */
+/**
+ * The templates' four-cell candidate block, in their own column widths.
+ *
+ * The right-hand pair is not the template's any more. `Accreditation Level` is
+ * the widest label on the block and `‘C’ Diploma` the shortest value, so the
+ * template's even-ish split spent its width on a label that never grows and
+ * starved the cell beside it: `Gold Coast Knights & Gold Coast United` wrapped
+ * to two lines and took the whole block with it. Blake narrowed the label to
+ * what it needs and gave the rest to the location (2026-12-10). The left pair
+ * is untouched — `Course Date (MM/YY)` and a name both need theirs.
+ */
 export function candidateBlock(coach: RegisterCoach, register: ParsedRegister) {
   const widths: [number, number] = [3666, 4129];
-  const right: [number, number] = [3404, 3372];
+  const right: [number, number] = [2414, 4363];
   return new Table({
     width: FULL_WIDTH,
-    columnWidths: [3666, 4129, 3404, 3372],
+    columnWidths: [3666, 4129, 2414, 4363],
     rows: [
       new TableRow({
         children: [
@@ -203,12 +213,33 @@ export function candidateBlock(coach: RegisterCoach, register: ParsedRegister) {
   });
 }
 
+/**
+ * The blank line above `Comment:` and above `Action plan:`.
+ *
+ * An empty paragraph rather than more spacing on the heading, which is what
+ * Blake put there by hand on 2026-12-10: at this size the half-point gap the
+ * rest of the cell is set at ran the facts, the write-up and the action steps
+ * together as one block of text, and the headings stopped reading as headings.
+ * A whole 11pt line — body size, not the cell's 9.5 — is the gap he set, and
+ * it is the gap between the three things a CET wants to find separately.
+ *
+ * The C forms only. Both of those put the write-ups on a page of their own
+ * with a forced break under them, so two more lines a delivery cost nothing;
+ * the B's pair run the write-ups, the letter and the sign-off down one page,
+ * and the same two lines took Leo Sirianni's CET row onto a second page by
+ * itself. `estimateDeliveryLines` counts them for the same reason.
+ */
+function gap(spaced: boolean) {
+  return spaced ? [para("", { size: BODY, before: 5 })] : [];
+}
+
 /** One delivery's cell: the little form the register's own cell holds. */
 export function deliveryCell(
   delivery: RegisterDelivery,
   width: number,
   color?: string,
   rating = true,
+  spaced = false,
 ) {
   const line = (label: string, value: string | null) =>
     value
@@ -228,6 +259,7 @@ export function deliveryCell(
   ];
 
   if (delivery.comment) {
+    blocks.push(...gap(spaced));
     blocks.push(para("Comment:", { bold: true, size: SMALL, color, before: 5 }));
     // The write-ups are paragraphed by the assessor and reflow badly as one
     // run, so the line breaks they typed are kept.
@@ -237,6 +269,7 @@ export function deliveryCell(
   }
 
   if (delivery.actions.length) {
+    blocks.push(...gap(spaced));
     blocks.push(para("Action plan:", { bold: true, size: SMALL, color, before: 5 }));
     delivery.actions.forEach((step, i) => {
       blocks.push(para(`${i + 1}. ${step}`, { size: SMALL, color }));
@@ -297,6 +330,12 @@ export function deliveryTable(
      * invites the conversion between them that nobody has published.
      */
     rating?: boolean;
+    /**
+     * A blank line above `Comment:` and above `Action plan:`, which is how
+     * Blake set the C forms' write-ups on 2026-12-10. See `gap`: the B's two
+     * documents are laid out too tightly to afford it.
+     */
+    spaced?: boolean;
   } = {},
 ): (Paragraph | Table)[] {
   if (!coach.deliveries.length) {
@@ -339,6 +378,7 @@ export function deliveryTable(
               each,
               o.byLevel === "text" && d.level ? LEVEL_TEXT[d.level] : undefined,
               o.rating ?? true,
+              o.spaced ?? false,
             ),
           ),
         }),
@@ -363,7 +403,8 @@ export function deliveryTable(
  *
  * Shared by both C Diploma forms: the on-course pass form it was measured
  * against, and the 2027 action plan, which puts the same write-ups in the same
- * place on the same page.
+ * place on the same page. Both set the write-ups `spaced`, so the two blank
+ * lines a delivery are counted here; no B document uses this.
  */
 const CHARS_PER_LINE = 50;
 
@@ -388,13 +429,13 @@ export function estimateDeliveryLines(coach: RegisterCoach) {
       lines += wrapped(value);
     }
     if (delivery.comment) {
-      lines += 1; // The "Comment:" label.
+      lines += 2; // The blank line above it, and the label.
       for (const paragraph of delivery.comment.split(/\r?\n/).filter(Boolean)) {
         lines += wrapped(paragraph);
       }
     }
     if (delivery.actions.length) {
-      lines += 1; // The "Action plan:" label.
+      lines += 2; // The blank line above it, and the label.
       lines += delivery.actions.reduce((sum, step) => sum + wrapped(step), 0);
     }
     return lines;
@@ -556,10 +597,18 @@ const APPENDIX_PAGE = {
    *
    * A minimum is a minimum: Word and LibreOffice each round one up by a
    * little, and three rows adding up to the last twip of the page put the
-   * third on a page of its own. Four hundred twips is under two lines across
-   * the whole page and buys back the rounding and the estimate's own error.
+   * third on a page of its own.
+   *
+   * Four hundred was not enough. The rows took the whole page in LibreOffice
+   * and ran past it in Word — the heading and the level row are both taller
+   * there than the figures above say — so the rubric's last area went onto a
+   * third page and a four-page form came out five. Blake found it on Aaron
+   * Dekker's on-course pass on 2026-12-10 and dragged the rows back by hand;
+   * 1612 is what his copy holds back, and it leaves the first rubric page's
+   * three areas at almost exactly the height of their own text. The rubric is
+   * two pages and the stretch only takes up slack that is genuinely spare.
    */
-  slack: 400,
+  slack: 1612,
 } as const;
 
 /** The rubric page's padding, which is roomier than the forms' own cells. */
