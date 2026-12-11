@@ -102,6 +102,13 @@ export type RegisterCoach = {
   scores: Record<string, number>;
   /** The register's own Outcome column, verbatim: "Passed", "In Progress". */
   outcome: string | null;
+  /**
+   * The coach's email address off the register's `Data From FALC` sheet,
+   * matched on first and last name. Null where that sheet is missing or names
+   * them differently. Nothing in the documents prints it — it is there for the
+   * feedback list that travels with the bundle.
+   */
+  email: string | null;
   readiness: string | null;
   /** The register's Comments column, which is where action plans get noted. */
   comments: string | null;
@@ -494,7 +501,7 @@ const RESULT_KEYS = [
 
 type RosterRow = Omit<
   RegisterCoach,
-  "deliveries" | "assessmentComment" | "verdict" | "reason" | "scores"
+  "deliveries" | "assessmentComment" | "verdict" | "reason" | "scores" | "email"
 >;
 
 function readRosterBlock(
@@ -754,6 +761,43 @@ export function classify(
 const REQUIRED_SHEETS = ["Course Info", "Attendance"];
 
 /**
+ * Email addresses off the register's `Data From FALC` sheet, by name.
+ *
+ * That sheet is the Learning Centre's enrolment export, pasted into the
+ * workbook whole, and it is the only place a register holds a coach's email —
+ * the Attendance sheet has name, age, gender, club and age group and no way
+ * to reach anybody. FQ mail the finished documents out one coach at a time
+ * through a Power Automate flow that reads a list of names, addresses and
+ * file names, so the address has to come from somewhere; this is where.
+ *
+ * **Only the email is taken.** The same sheet carries a date of birth and the
+ * answers to the enrolment's prerequisite questions, and neither has any
+ * business in the parsed register, which travels to the browser and back.
+ *
+ * Matched on first and last name squashed, not on the display name, because
+ * the Attendance sheet keeps them in two columns and the two sheets disagree
+ * about case more often than not (`Elly Mcmurtrie` against `Elly McMurtrie`).
+ * A coach FALC does not list — a catch-up from another cohort — comes back
+ * null and their row on the feedback list is left for somebody to fill in.
+ */
+function readFalcEmails(rows: SheetRows) {
+  const emails = new Map<string, string>();
+  if (!rows.length) return emails;
+  const header = headerColumns(rows[0]);
+  const first = header.get("first name");
+  const last = header.get("last name");
+  const email = header.get("email");
+  if (first === undefined || last === undefined || email === undefined) return emails;
+  for (let i = 1; i < rows.length; i++) {
+    const address = cell(rows, i, email);
+    if (!address || !address.includes("@")) continue;
+    const name = squash(`${cell(rows, i, first)} ${cell(rows, i, last)}`);
+    if (name && !emails.has(name)) emails.set(name, address);
+  }
+  return emails;
+}
+
+/**
  * One register, read.
  *
  * `passMark` is the 1-5 figure at or above which a 1-5 register's rating counts
@@ -785,6 +829,12 @@ export function readRegister(
   const warnings: string[] = [];
   const info = readCourseInfo(book.sheet("Course Info"));
   const { roster, catchUps, staff } = readAttendance(book.sheet("Attendance"));
+  // The sheet is named exactly this on all four 2026 registers, but it is the
+  // Learning Centre's own export pasted in rather than part of FQ's template,
+  // so a register without it parses as before and the emails come back empty.
+  const emails = book.has("Data From FALC")
+    ? readFalcEmails(book.sheet("Data From FALC"))
+    : new Map<string, string>();
 
   if (!book.has("Assessment")) {
     warnings.push(
@@ -817,6 +867,7 @@ export function readRegister(
     const withRating = { ...person, rating };
     return {
       ...withRating,
+      email: emails.get(squash(`${person.firstName} ${person.lastName}`)) ?? null,
       scores: found?.scores ?? {},
       deliveries: found?.deliveries ?? [],
       assessmentComment: found?.comment ?? null,

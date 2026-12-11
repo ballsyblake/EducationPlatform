@@ -42,6 +42,7 @@ const coach = z.object({
   rating: z.number().nullable(),
   scores: z.record(z.string(), z.number()),
   outcome: z.string().nullable(),
+  email: z.string().nullable(),
   readiness: z.string().nullable(),
   comments: z.string().nullable(),
   attendanceMet: z.boolean().nullable(),
