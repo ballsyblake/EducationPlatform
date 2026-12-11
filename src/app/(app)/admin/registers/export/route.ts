@@ -11,6 +11,7 @@ import {
   type ParsedRegister,
   type RegisterCoach,
 } from "@/lib/register-file";
+import { buildFeedbackList, type FeedbackListRow } from "@/lib/feedback-list-xlsx";
 import { writeZip, type ZipFile } from "@/lib/zip";
 
 /**
@@ -120,6 +121,27 @@ async function docxFor(
   };
 }
 
+/**
+ * One coach's row on the feedback list that travels with the bundle.
+ *
+ * The outcome is the register's own Outcome column verbatim — "Passed",
+ * "In Progress" — because that is the word FQ's flow and FQ's people already
+ * use, and the classification only stands in where the column is empty.
+ */
+function listRow(
+  coach: RegisterCoach,
+  register: ParsedRegister,
+  kind: "action plan" | "feedback",
+): FeedbackListRow {
+  return {
+    firstName: coach.firstName,
+    lastName: coach.lastName,
+    email: coach.email,
+    outcome: coach.outcome?.trim() || VERDICT_LABEL[coach.verdict],
+    fileName: planFilename(coach, kind, register).replace(/\.docx$/, ""),
+  };
+}
+
 
 export async function POST(request: Request) {
   await requireAdmin();
@@ -149,18 +171,22 @@ export async function POST(request: Request) {
   // for on its own, because thirty documents nobody has judged yet mixed in
   // with the letters that are ready to send is how one goes out early.
   const files: ZipFile[] = [];
+  const list: FeedbackListRow[] = [];
   for (const coach of register.coaches) {
     if (want === "awaiting") {
       if (awaitingJudgement(coach)) {
         files.push(await docxFor(coach, register, "action plan", "to-be-assessed", derive));
+        list.push(listRow(coach, register, "action plan"));
       }
       continue;
     }
     if (coach.verdict === "action_plan" && want !== "feedback") {
       files.push(await docxFor(coach, register, "action plan", "action-plans", derive));
+      list.push(listRow(coach, register, "action plan"));
     }
     if (coach.verdict === "passed" && want !== "action-plans") {
       files.push(await docxFor(coach, register, "feedback", "feedback", derive));
+      list.push(listRow(coach, register, "feedback"));
     }
   }
 
@@ -175,6 +201,17 @@ export async function POST(request: Request) {
   // these needs to be able to say why each coach got the one they got, months
   // later, without the register in front of them.
   files.push({ name: "summary.csv", data: summaryCsv(register, derive) });
+
+  // The mailing list for the documents beside it, in FQ's own Power Automate
+  // layout: one row per document, in the order the bundle holds them. Blake's
+  // ask of 2026-12-11. A deployment missing the template is not a reason to
+  // withhold thirty assessments, so the zip goes out without the list and
+  // `summary.csv` is still there to work from.
+  try {
+    files.push({ name: "Feedback List.xlsx", data: await buildFeedbackList(list) });
+  } catch (error) {
+    console.error("feedback list", error);
+  }
 
   const stem = docxFilename(
     [register.qualification, register.location].filter(Boolean).join(" ") || "register",
