@@ -31,6 +31,7 @@ import {
   estimateDeliveryLines,
   faRubricAppendix,
   quotedDiploma,
+  selfReflectionTable,
   tc,
 } from "@/lib/assessment-plan-parts";
 import { FULL_WIDTH, para, text } from "@/lib/fq-docx";
@@ -584,9 +585,24 @@ export function cOnCourseBlocks(
     // that line alone on a page of its own; left to flow, that coach's
     // document is still four pages and still breaks between subjects, just
     // one line later.
-    ...(estimateDeliveryLines(coach) <= PAGE_ONE_LINES
+    // Forced where the write-ups plausibly fit above it, and forced anyway
+    // where a self-reflection follows, because that table is a section of its
+    // own and starting it four rows down a page of somebody else's writing
+    // splits its heading off from the instruction under it.
+    ...(filled?.selfReflection || estimateDeliveryLines(coach) <= PAGE_ONE_LINES
       ? [new Paragraph({ children: [new PageBreak()] })]
       : [para("", { size: 2 })]),
+    // The coach's own reflection, where FQ have one back, on its own pages
+    // between the CETs' feedback and the CETs' scoring. A coach who passed on
+    // course still fills the form in — Shirley Orellana's is what prompted
+    // this — and the four fixed pages become five or six when it is there,
+    // which is the same trade as a coach with three long write-ups.
+    ...(filled?.selfReflection
+      ? [
+          selfReflectionTable(filled.selfReflection),
+          new Paragraph({ children: [new PageBreak()] }),
+        ]
+      : []),
     scoreTable(outcome, thresholds, filled),
     para("", { size: 2 }),
     narrativeBlock(coach, register, outcome, filled),
