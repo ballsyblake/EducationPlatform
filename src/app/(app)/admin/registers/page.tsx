@@ -29,27 +29,29 @@ export default async function RegistersPage() {
         subtitle="Upload a course register, check who needs an action plan and who passed, and download a document for each of them."
       />
 
+      {/* Above the upload form, not under it. It started as a sentence at the
+          foot of this page and Blake could not find the page it points at,
+          which is the whole problem with a link under somebody else's form:
+          you have to already be on the wrong page to see it. It now has a tab
+          of its own as well. */}
       <section className="card card-pad">
-        <RegisterForm />
-      </section>
-
-      {/* The other direction, and the one that comes first in a course's life:
-          a Foundation register is *written* from the Learning Centre export
-          before the course runs, where these documents are read off a register
-          after it. Linked from here rather than given its own tab because both
-          are "the register", and somebody arriving with a spreadsheet question
-          looks here. */}
-      <section className="card card-pad">
-        <p className="text-sm text-ink-700">
-          Starting a course rather than finishing one?{" "}
+        <h2 className="text-lg font-semibold text-ink-900">
+          Starting a course rather than finishing one?
+        </h2>
+        <p className="mt-1 text-sm text-ink-700">
           <Link
             href="/admin/registers/attendance"
             className="font-medium text-maroon-700 hover:underline"
           >
             Build the attendance register from its export
           </Link>{" "}
-          and the roster is typed in for you.
+          — upload the Learning Centre participant export and FQ&rsquo;s Foundation of Football
+          register comes back with the roster typed in.
         </p>
+      </section>
+
+      <section className="card card-pad">
+        <RegisterForm />
       </section>
     </div>
   );

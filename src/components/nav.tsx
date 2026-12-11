@@ -26,8 +26,15 @@ export function NavLinks({ links }: { links: NavLink[] }) {
     .filter((l) => matches(pathname, l.href))
     .reduce<string | null>((best, l) => (best && best.length >= l.href.length ? best : l.href), null);
 
+  // Wrapped, not scrolled. These tabs used to sit in an `overflow-x-auto`
+  // strip, and an admin's row of them is wider than the bar: the last two —
+  // Attendance register and Coach register — ran off the right-hand edge with
+  // no scrollbar and nothing to say they were there, so the only way to reach
+  // a page was to know its URL. Blake reported exactly that about the
+  // attendance register on 2026-12-11. A second line of tabs on a narrow
+  // window is the cost, and it is cheap next to a page nobody can find.
   return (
-    <nav className="flex items-center gap-1 overflow-x-auto">
+    <nav className="flex flex-wrap items-center gap-1">
       {links.map((link) => {
         const active = link.href === activeHref;
 
