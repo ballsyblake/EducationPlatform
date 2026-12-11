@@ -138,7 +138,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-5">
         <StatTile
           label="Course rating"
           value={result?.rating == null ? "—" : result.rating.toFixed(1)}
@@ -216,7 +216,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
               </p>
               <div className="space-y-3">
                 {enrollment.deliveries.map((delivery) => (
-                  <details key={delivery.id} className="rounded-lg border border-ink-200 p-3">
+                  <details key={delivery.id} className="rounded border border-ink-200 p-3">
                     <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-medium text-ink-900">
                         Delivery {delivery.deliveryNo}
@@ -236,7 +236,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
                       </span>
                     </summary>
                     {delivery.comment && (
-                      <p className="prose-note mt-3 rounded-lg bg-ink-50 px-3 py-2">
+                      <p className="prose-note mt-3 rounded bg-ink-50 px-3 py-2">
                         {delivery.comment}
                       </p>
                     )}
@@ -273,7 +273,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
 
               {current.status === "AWAITING_VIDEO" ? (
                 <div className="space-y-4">
-                  <p className="rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-600">
+                  <p className="rounded bg-ink-50 px-3 py-2 text-sm text-ink-600">
                     Waiting on {displayName(supportCase.user)} to submit their footage.{" "}
                     {relativeDue(current.dueAt).text}.
                   </p>
@@ -288,7 +288,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
                   {current.videoUrl && (
                     <div className="space-y-2">
                       {video && (
-                        <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
+                        <div className="aspect-video w-full overflow-hidden rounded bg-black">
                           <iframe
                             src={video}
                             title="Session delivery"
@@ -330,7 +330,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
                   {current.coachNotes && (
                     <div>
                       <p className="section-title mb-1">From the coach</p>
-                      <p className="prose-note rounded-lg bg-ink-50 px-3 py-2">
+                      <p className="prose-note rounded bg-ink-50 px-3 py-2">
                         {current.coachNotes}
                       </p>
                     </div>
@@ -417,7 +417,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
           {/* ------------------------- The case history --------------------- */}
           <section className="card card-pad">
             <h2 className="mb-1 text-lg font-semibold text-ink-900">History</h2>
-            <p className="mb-4 text-sm text-ink-500">
+            <p className="mb-4 text-sm text-ink-500 measure">
               Everything done on this case that isn&apos;t an assessment — the visits, the
               meetings, the chasing. Newest first, by the day it happened rather than the day it
               was written up.
@@ -447,7 +447,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
                 ))}
               </ul>
             ) : (
-              <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-500">
+              <p className="mb-4 rounded bg-ink-50 px-3 py-2 text-sm text-ink-500">
                 Nothing recorded yet.
               </p>
             )}
@@ -525,7 +525,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
                     )}
 
                     {attempt.feedback && (
-                      <p className="prose-note rounded-lg bg-ink-50 px-3 py-2">{attempt.feedback}</p>
+                      <p className="prose-note rounded bg-ink-50 px-3 py-2">{attempt.feedback}</p>
                     )}
                   </div>
                 ))}
@@ -564,7 +564,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
               href={`/admin/courses/${supportCase.courseId}/register`}
               className="mt-3 inline-block text-sm font-medium text-maroon-700 hover:underline"
             >
-              Their register →
+              Their register
             </Link>
           </section>
 
@@ -679,7 +679,7 @@ export default async function SupportCasePage({ params }: { params: Promise<{ id
                   </div>
                 </dl>
                 {supportCase.availabilityNote && (
-                  <p className="prose-note mt-2 rounded-lg bg-ink-50 px-3 py-2">
+                  <p className="prose-note mt-2 rounded bg-ink-50 px-3 py-2">
                     {supportCase.availabilityNote}
                   </p>
                 )}

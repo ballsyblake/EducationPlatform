@@ -139,7 +139,7 @@ export default async function GradingPage({
                   <div>
                     <p className="section-title mb-2">Submission</p>
                     {submission.text ? (
-                      <p className="prose-note rounded-lg bg-ink-50 px-3 py-2">
+                      <p className="prose-note rounded bg-ink-50 px-3 py-2">
                         {submission.text}
                       </p>
                     ) : (

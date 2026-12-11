@@ -123,7 +123,7 @@ export default async function SupportPage({
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile
           label="Open cases"
           value={openCases.length}
@@ -165,7 +165,7 @@ export default async function SupportPage({
       {pastDeadline.length > 0 && (
         <section className="mb-10">
           <h2 className="mb-1 text-lg font-semibold text-ink-900">Past the deadline</h2>
-          <p className="mb-3 text-sm text-ink-500">
+          <p className="mb-3 text-sm text-ink-500 measure">
             Open cases whose date has gone. Each one is an extension to ask for, an assessment to
             arrange, a write-up an educator still owes, or a case to close as lapsed — but not
             something to leave. The badge says which.
@@ -241,7 +241,7 @@ export default async function SupportPage({
                         : "Ready to write up"
                       : `Observed ${formatDate(attempt.dueAt)}`}
                   </Badge>
-                  <span className="text-sm font-medium text-maroon-700">Review →</span>
+                  <span className="text-sm font-medium text-maroon-700">Review</span>
                 </div>
               </Link>
             ))}
@@ -279,7 +279,7 @@ export default async function SupportPage({
       {/* --------------------- Who hasn't passed -------------------------- */}
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Rated below the pass mark</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Rated on the register under their course&apos;s pass mark — what the rubric itself calls
           post-course support. Nobody is referred automatically; open a case when you&apos;ve had
           the conversation.
@@ -304,7 +304,7 @@ export default async function SupportPage({
                       {candidate.result.rating?.toFixed(1) ?? "—"} · pass mark{" "}
                       {candidate.result.threshold}
                     </Badge>
-                    <span className="text-sm font-medium text-maroon-700">Refer →</span>
+                    <span className="text-sm font-medium text-maroon-700">Refer</span>
                   </div>
                 </summary>
                 <div className="mt-4 border-t border-ink-200 pt-4">
@@ -392,7 +392,7 @@ export default async function SupportPage({
           <summary className="cursor-pointer font-semibold text-ink-900">
             Refer a coach who isn&apos;t on that list
           </summary>
-          <p className="mt-2 mb-4 text-sm text-ink-500">
+          <p className="mt-2 mb-4 text-sm text-ink-500 measure">
             For a course with no pass mark, or a coach you want to see deliver for any other
             reason.
           </p>

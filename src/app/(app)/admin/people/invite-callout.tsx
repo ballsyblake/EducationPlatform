@@ -31,7 +31,7 @@ export function InviteCallout({ invite, message }: { invite: Invite; message?: s
   const expires = new Date(invite.expiresAt);
 
   return (
-    <div className="space-y-3 rounded-lg border border-maroon-200 bg-maroon-50 px-3 py-3">
+    <div className="space-y-3 rounded border border-maroon-200 bg-maroon-50 px-3 py-3">
       {message && <p className="text-sm text-maroon-800">{message}</p>}
 
       <div className="rounded bg-white px-2 py-2">

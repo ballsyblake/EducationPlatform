@@ -77,7 +77,7 @@ function PathwayFields({
           {(["LIVE_ASSESSMENT", "VIDEO_REVIEW"] as const).map((value) => (
             <label
               key={value}
-              className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm transition-colors ${
+              className={`flex cursor-pointer flex-col gap-1 rounded border p-3 text-sm transition-colors ${
                 pathway === value
                   ? "border-maroon-600 bg-maroon-50"
                   : "border-ink-300 bg-white hover:bg-ink-50"
@@ -168,7 +168,7 @@ function EducatorSelect({
           </option>
         ))}
       </select>
-      <p className="hint">
+      <p className="hint measure">
         Who assesses them. The coach is pointed at coaching@footballqueensland.com.au rather
         than at this person, and any admin can still act on the case.
       </p>
@@ -386,7 +386,7 @@ export function RecordVideoLinkForm({
           placeholder="https://www.youtube.com/watch?v=…"
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           For film that reached you by email rather than through the app. YouTube and Vimeo play
           on this page; anything else is kept as a link. The coach can still replace it from their
           own page until the assessment is written up.
@@ -457,7 +457,7 @@ export function ReviewForm({
           <h3 className="section-title mb-2">{group}</h3>
           <div className="space-y-3">
             {criteria.map((criterion) => (
-              <div key={criterion.code} className="rounded-lg border border-ink-200 p-3">
+              <div key={criterion.code} className="rounded border border-ink-200 p-3">
                 <input
                   type="hidden"
                   name={`rating_${criterion.code}`}
@@ -482,7 +482,7 @@ export function ReviewForm({
                         onClick={() => setMark(criterion.code, value)}
                         aria-pressed={selected}
                         title={`${value} — ${band.faRating}`}
-                        className={`w-11 rounded-lg border px-0 py-1 text-xs font-semibold transition-colors ${
+                        className={`w-11 rounded border px-0 py-1 text-xs font-semibold transition-colors ${
                           selected
                             ? "border-maroon-600 bg-maroon-600 text-white"
                             : value < threshold
@@ -511,7 +511,7 @@ export function ReviewForm({
         </section>
       ))}
 
-      <div className="rounded-lg bg-ink-50 p-4">
+      <div className="rounded bg-ink-50 p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <p className="section-title">Outcome</p>
           {gate.overall !== null && (
@@ -711,7 +711,7 @@ export function DecideExtensionForm({
             onChange={(e) => setUntil(e.target.value)}
             className="input"
           />
-          <p className="hint">
+          <p className="hint measure">
             The date given, which isn&apos;t always the date asked for. This is what the case is
             then due by.
           </p>
@@ -864,7 +864,7 @@ export function CaseSettingsForm({
           placeholder="A technical director elsewhere, or two people sharing it"
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           For support given by somebody with no account here. Shown when no educator is picked
           above.
         </p>

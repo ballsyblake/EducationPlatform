@@ -125,7 +125,7 @@ export default async function CoachesPage({
       <div className="mb-3 flex flex-wrap gap-2">
         <Link
           href={href({ course: undefined })}
-          className={courseId ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+          className={courseId ? "chip" : "chip-on"}
         >
           All courses
         </Link>
@@ -133,7 +133,7 @@ export default async function CoachesPage({
           <Link
             key={course.id}
             href={href({ course: course.id })}
-            className={courseId === course.id ? "btn-primary btn-sm" : "btn-secondary btn-sm"}
+            className={courseId === course.id ? "chip-on" : "chip"}
           >
             {shortCourseTitle(course.title)}
           </Link>
@@ -143,7 +143,7 @@ export default async function CoachesPage({
       <div className="mb-8 flex flex-wrap gap-2">
         <Link
           href={href({ outcome: undefined })}
-          className={outcome ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+          className={outcome ? "chip" : "chip-on"}
         >
           Any outcome
         </Link>
@@ -151,14 +151,14 @@ export default async function CoachesPage({
           <Link
             key={option.value}
             href={href({ outcome: option.value })}
-            className={outcome === option.value ? "btn-primary btn-sm" : "btn-secondary btn-sm"}
+            className={outcome === option.value ? "chip-on" : "chip"}
           >
             {option.label}
           </Link>
         ))}
       </div>
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
         <StatTile
           label="Coaches"
           value={coaches.size}
@@ -196,9 +196,9 @@ export default async function CoachesPage({
         />
       ) : (
         <div className="card overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold text-ink-700">
+              <tr>
                 <th className="px-4 py-2">Coach</th>
                 <th className="px-3 py-2">Course</th>
                 <th className="px-3 py-2">Hours</th>
@@ -208,7 +208,7 @@ export default async function CoachesPage({
                 <th className="px-3 py-2 text-center">Deliveries</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-200">
+            <tbody>
               {rows.map((row) => {
                 const e = row.enrolment;
                 const verdict = e ? VERDICT_LABEL[e.result.verdict] : null;
@@ -401,7 +401,7 @@ export default async function CoachesPage({
         </div>
       )}
 
-      <p className="mt-4 text-xs text-ink-500">
+      <p className="mt-4 text-xs text-ink-500 measure">
         Hours and ratings come from each course&apos;s register, and change there. For the same
         picture a course at a time — what each cohort still owes before it can be closed — see{" "}
         <Link href="/admin/cohorts" className="underline">

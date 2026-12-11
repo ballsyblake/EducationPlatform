@@ -46,7 +46,7 @@ export default async function AccountPage() {
 
       <section className="card card-pad mt-6">
         <h2 className="mb-2 section-title">Signed-in devices</h2>
-        <p className="mb-3 text-sm text-ink-600">
+        <p className="mb-3 text-sm text-ink-600 measure">
           There&apos;s no password on this account — you stay signed in on each device you&apos;ve
           opened a sign-in link on. Sign the others out if you&apos;ve used a shared or borrowed
           one.

@@ -175,16 +175,20 @@ export default async function AssessCoursePage({ params }: { params: Promise<{ i
         }
         title={course.title}
         subtitle={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              {[course.qualification, course.stream, course.venue ?? course.location]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            <span>
-              · {roster.length} coach{roster.length === 1 ? "" : "es"} · {written} deliver
-              {written === 1 ? "y" : "ies"} written up · {rated} rated
-            </span>
+          // Joined as one list rather than two, because a course with no
+          // qualification, stream or venue set left the line opening on a
+          // stray separator: "· 6 coaches · 0 deliveries written up".
+          <span>
+            {[
+              course.qualification,
+              course.stream,
+              course.venue ?? course.location,
+              `${roster.length} coach${roster.length === 1 ? "" : "es"}`,
+              `${written} deliver${written === 1 ? "y" : "ies"} written up`,
+              `${rated} rated`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         }
         // The full register is the program's paperwork — moves, part intakes,
@@ -201,11 +205,11 @@ export default async function AssessCoursePage({ params }: { params: Promise<{ i
               target="_blank"
               className="btn-secondary btn-sm"
             >
-              Assessment documents →
+              Assessment documents
             </Link>
             {isAdmin(user) && (
               <Link href={`/admin/courses/${course.id}/register`} className="btn-secondary btn-sm">
-                Full register →
+                Full register
               </Link>
             )}
           </div>
@@ -214,7 +218,7 @@ export default async function AssessCoursePage({ params }: { params: Promise<{ i
 
       <section>
         <h2 className="mb-1 text-lg font-semibold text-ink-900">Coaches</h2>
-        <p className="mb-3 text-sm text-ink-500">
+        <p className="mb-3 text-sm text-ink-500 measure">
           Pick the day and tick who is here; nothing is written until you save. Open a coach to
           write up a delivery you watched, post film of it and pin your notes to the moments they
           are about, or leave a general comment about how they are going. The write-up and the film
@@ -230,7 +234,7 @@ export default async function AssessCoursePage({ params }: { params: Promise<{ i
         ) : (
           <>
             {days.length === 0 && (
-              <p className="mb-3 text-sm text-ink-500">
+              <p className="mb-3 text-sm text-ink-500 measure">
                 This course has no delivery days yet, so there is no roll to take. An admin adds
                 them to the course before attendance can be kept.
               </p>

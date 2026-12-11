@@ -134,14 +134,14 @@ export function FootagePlayer({
               controls
               playsInline
               preload="metadata"
-              className="w-full rounded-lg bg-black"
+              className="w-full rounded bg-black"
             >
               <source src={source.src} />
             </video>
           )}
 
           {embedSrc && (
-            <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
+            <div className="aspect-video w-full overflow-hidden rounded bg-black">
               <iframe
                 // Remounting is what seeks a player that hasn't answered yet.
                 key={reload?.nonce ?? 0}
@@ -160,8 +160,8 @@ export function FootagePlayer({
           )}
 
           {source.kind === "unknown" && (
-            <div className="rounded-lg border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center">
-              <p className="text-sm text-ink-700">
+            <div className="rounded border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center">
+              <p className="text-sm text-ink-700 measure">
                 This film is hosted somewhere the player can&apos;t open, so the notes below
                 can&apos;t jump to a moment. Open it in a new tab and use the timecodes.
               </p>
@@ -189,7 +189,7 @@ export function FootagePlayer({
                 return (
                   <li
                     key={note.id}
-                    className={`rounded-lg border px-3 py-2 ${
+                    className={`rounded border px-3 py-2 ${
                       activeId === note.id
                         ? "border-maroon-300 bg-maroon-50"
                         : "border-ink-200 bg-white"

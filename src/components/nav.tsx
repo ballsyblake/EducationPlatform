@@ -43,10 +43,13 @@ export function NavLinks({ links }: { links: NavLink[] }) {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+            /* A tab is marked by a rule under the word, not by a filled pill.
+               Eleven filled pills across a maroon bar read as eleven buttons;
+               the rule says which section you are in and nothing else. */
+            className={`-mb-px border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
               active
-                ? "bg-maroon-700 text-white"
-                : "text-white/80 hover:bg-maroon-700 hover:text-white"
+                ? "border-maroon-600 font-semibold text-maroon-700"
+                : "border-transparent font-medium text-ink-600 hover:border-ink-300 hover:text-ink-900"
             }`}
           >
             {link.label}

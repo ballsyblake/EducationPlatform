@@ -225,7 +225,7 @@ export function AssessmentForm({
             return (
               <div
                 key={area.code}
-                className="rounded-lg border border-ink-200 px-4 py-3 sm:flex sm:items-start sm:gap-4"
+                className="rounded border border-ink-200 px-4 py-3 sm:flex sm:items-start sm:gap-4"
               >
                 <div className="min-w-0 sm:flex-1">
                   <p className="text-sm font-semibold text-ink-900">{area.title}</p>
@@ -237,17 +237,21 @@ export function AssessmentForm({
                     select is four taps where this is one. */}
                 <fieldset key={`${area.code}-${settled}`} className="mt-3 shrink-0 sm:mt-0">
                   <legend className="sr-only">{area.title}</legend>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     {DELIVERY_LEVELS.map((option) => {
                       const selected = value === String(option.score);
                       return (
                         <label
                           key={option.score}
                           title={`${option.label} — ${option.description}`}
-                          className={`cursor-pointer rounded-md border px-3 py-1.5 text-sm font-semibold ${
+                          /* The one place in the app where somebody is making
+                             the judgement rather than reading it, so the
+                             target is sized for a thumb on the sideline
+                             rather than for a form. */
+                          className={`num flex h-10 w-10 cursor-pointer items-center justify-center rounded border text-base font-bold transition-colors ${
                             selected
                               ? "border-maroon-600 bg-maroon-600 text-white"
-                              : "border-ink-300 bg-white text-ink-700 hover:border-maroon-600"
+                              : "border-ink-300 bg-white text-ink-600 hover:border-maroon-600 hover:text-maroon-700"
                           }`}
                         >
                           <input
@@ -270,7 +274,7 @@ export function AssessmentForm({
                       type="button"
                       onClick={() => setScores((prev) => ({ ...prev, [area.code]: "" }))}
                       disabled={value === ""}
-                      className="rounded-md px-2 py-1.5 text-xs text-ink-500 hover:text-maroon-700 disabled:opacity-0"
+                      className="rounded px-2 py-1.5 text-xs text-ink-500 hover:text-maroon-700 disabled:opacity-0"
                     >
                       Clear
                     </button>
@@ -465,7 +469,7 @@ export function CourseRatingForm({
           placeholder={`How ${coach.name.split(" ")[0]} is going on the course as a whole.`}
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           Goes in the register&apos;s Comments column against this coach, and reads alongside their
           result.
         </p>
@@ -478,7 +482,7 @@ export function CourseRatingForm({
         <FormError message={state.status === "error" ? state.message : null} />
         <FormSuccess message={state.status === "ok" ? state.message : null} />
         {!settled && value !== null && value < threshold && (
-          <p className="text-xs text-ink-500">
+          <p className="text-xs text-ink-500 measure">
             Below the pass mark — they show up as a candidate on the support desk, and referring
             them is a decision somebody makes after the conversation.
           </p>

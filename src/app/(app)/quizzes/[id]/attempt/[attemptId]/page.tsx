@@ -108,8 +108,8 @@ export default async function AttemptPage({
         </div>
 
         {attempt.feedback && (
-          <div className="mt-4 rounded-lg bg-maroon-50 px-4 py-3">
-            <p className="mb-1 text-xs font-semibold tracking-wide text-maroon-700 uppercase">
+          <div className="mt-4 rounded bg-maroon-50 px-4 py-3">
+            <p className="mb-1 text-xs font-semibold text-maroon-700">
               Coordinator feedback
             </p>
             <p className="prose-note text-maroon-900">{attempt.feedback}</p>
@@ -142,7 +142,7 @@ export default async function AttemptPage({
               </div>
 
               {question.kind === "SHORT_ANSWER" ? (
-                <div className="rounded-lg bg-ink-50 px-3 py-2">
+                <div className="rounded bg-ink-50 px-3 py-2">
                   <p className="prose-note">
                     {answer?.text?.trim() || <em className="text-ink-400">No answer given</em>}
                   </p>
@@ -155,7 +155,7 @@ export default async function AttemptPage({
                     return (
                       <li
                         key={choice.id}
-                        className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm ${
+                        className={`flex items-center justify-between gap-3 rounded border px-3 py-2 text-sm ${
                           correct
                             ? "border-maroon-300 bg-maroon-50 text-maroon-900"
                             : chosen
@@ -175,7 +175,7 @@ export default async function AttemptPage({
               )}
 
               {answer?.graderComment && (
-                <p className="mt-3 rounded-lg bg-status-blue-bg px-3 py-2 text-sm text-status-blue-fg">
+                <p className="mt-3 rounded bg-status-blue-bg px-3 py-2 text-sm text-status-blue-fg">
                   <span className="font-semibold">Note: </span>
                   {answer.graderComment}
                 </p>

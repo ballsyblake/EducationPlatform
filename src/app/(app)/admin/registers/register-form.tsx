@@ -115,10 +115,10 @@ export function RegisterForm() {
             type="file"
             name="register"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            className="input"
+            className="input-file"
             onChange={(event) => setFileName(event.target.files?.[0]?.name ?? null)}
           />
-          <p className="mt-1 text-xs text-ink-500">
+          <p className="mt-1 text-xs text-ink-500 measure">
             The register itself, as it is kept — Course Info, Attendance and Assessment sheets.
             Nothing is saved: the file is read, and the documents are built from it.
             {fileName ? ` Chosen: ${fileName}.` : ""}
@@ -157,7 +157,7 @@ export function RegisterForm() {
           {register.warnings.map((warning) => (
             <p
               key={warning}
-              className="rounded-lg bg-status-orange-bg px-3 py-2 text-sm text-status-orange-fg"
+              className="rounded bg-status-orange-bg px-3 py-2 text-sm text-status-orange-fg"
             >
               {warning}
             </p>
@@ -173,10 +173,10 @@ export function RegisterForm() {
             have no rating. The last two groups get no document.
           </p>
 
-          <div className="overflow-x-auto rounded-xl border border-ink-200">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded border border-ink-200">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold text-ink-700">
+                <tr>
                   <th className="px-4 py-2">Coach</th>
                   <th className="px-3 py-2">Rating</th>
                   <th className="px-3 py-2">Register outcome</th>
@@ -185,7 +185,7 @@ export function RegisterForm() {
                   <th className="px-3 py-2">Why</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-200">
+              <tbody>
                 {register.coaches.map((coach) => (
                   <Row key={`${coach.track}-${coach.position}-${coach.name}`} coach={coach} />
                 ))}
@@ -283,7 +283,7 @@ export function RegisterForm() {
               </button>
             )}
           </form>
-          <p className="text-xs text-ink-500">
+          <p className="text-xs text-ink-500 measure">
             A zip of Word files, one per coach, plus a summary of the table above, laid out off
             FQ&rsquo;s own {isB ? "B" : "C"} Diploma paperwork.{" "}
             {scoresOnRegister

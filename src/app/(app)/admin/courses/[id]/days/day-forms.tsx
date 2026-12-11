@@ -34,7 +34,7 @@ export function DayList({ courseId, days }: { courseId: string; days: DayRow[] }
         <h2 className="text-lg font-semibold text-ink-900">
           {days.length ? `${days.length} day${days.length === 1 ? "" : "s"}` : "No days yet"}
         </h2>
-        <p className="mt-1 text-sm text-ink-500">
+        <p className="mt-1 text-sm text-ink-500 measure">
           A day is worth the hours it is scheduled for, and a day with no times is worth none —
           nothing here guesses at eight. Days are numbered by date, so adding one in the middle
           renumbers the rest.

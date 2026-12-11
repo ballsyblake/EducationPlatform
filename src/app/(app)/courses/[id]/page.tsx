@@ -208,7 +208,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
               return (
                 <li
                   key={day.id}
-                  className={`rounded-lg border px-3 py-1.5 text-xs ${
+                  className={`rounded border px-3 py-1.5 text-xs ${
                     full
                       ? "border-status-green-fg/30 bg-status-green-bg text-status-green-fg"
                       : partial
@@ -238,7 +238,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           </ul>
 
           {enrollment.makeUps.length > 0 && (
-            <div className="mt-4 rounded-lg border border-ink-200 px-4 py-3">
+            <div className="mt-4 rounded border border-ink-200 px-4 py-3">
               <p className="mb-2 text-sm font-semibold text-ink-900">
                 {enrollment.makeUps.some((m) => makeUpBalance(m) > 0)
                   ? "Days to make up"
@@ -274,7 +274,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                 })}
               </ul>
               {enrollment.makeUps.some((m) => makeUpBalance(m) > 0) && (
-                <p className="mt-2 text-xs text-ink-500">
+                <p className="mt-2 text-xs text-ink-500 measure">
                   Speak to your educator about where to make these up — a day on another course
                   counts, and it is recorded here when you sit it.
                 </p>
@@ -283,7 +283,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           )}
 
           {result?.band && (
-            <p className="prose-note mt-4 rounded-lg bg-ink-50 px-3 py-2">
+            <p className="prose-note mt-4 rounded bg-ink-50 px-3 py-2">
               <span className="font-semibold">{result.band.faRating}.</span>{" "}
               {result.band.definition}
             </p>
@@ -370,7 +370,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                 })()}
 
                 {delivery.comment && (
-                  <p className="prose-note rounded-lg bg-ink-50 px-3 py-2">{delivery.comment}</p>
+                  <p className="prose-note rounded bg-ink-50 px-3 py-2">{delivery.comment}</p>
                 )}
                 {delivery.actionPlan && (
                   <>

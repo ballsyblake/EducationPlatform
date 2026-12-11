@@ -44,7 +44,7 @@ export function LoginForm({
       {passwordEnabled && emailEnabled && (
         <div className="flex items-center gap-3">
           <span className="h-px flex-1 bg-ink-200" />
-          <span className="text-xs tracking-wide text-ink-500 uppercase">or</span>
+          <span className="text-xs text-ink-500">or</span>
           <span className="h-px flex-1 bg-ink-200" />
         </div>
       )}
@@ -108,7 +108,9 @@ function PasswordForm() {
       </SubmitButton>
 
       {state.status === "error" && (
-        <p className="rounded-lg bg-maroon-50 px-3 py-2 text-sm text-maroon-700">{state.message}</p>
+        <p className="border-l-[3px] border-maroon-600 bg-maroon-50 px-3 py-2 text-sm text-maroon-800">
+          {state.message}
+        </p>
       )}
     </form>
   );
@@ -148,16 +150,18 @@ function MagicLinkForm({ compact }: { compact: boolean }) {
       </form>
 
       {state.status === "error" && (
-        <p className="rounded-lg bg-maroon-50 px-3 py-2 text-sm text-maroon-700">{state.message}</p>
+        <p className="border-l-[3px] border-maroon-600 bg-maroon-50 px-3 py-2 text-sm text-maroon-800">
+          {state.message}
+        </p>
       )}
 
       {state.status === "sent" && (
-        <div className="space-y-3 rounded-lg bg-maroon-50 px-3 py-3 text-sm text-maroon-800">
+        <div className="space-y-3 border-l-[3px] border-maroon-600 bg-maroon-50 px-3 py-3 text-sm text-maroon-800">
           <p>{state.message}</p>
           {state.devLink && (
             <div className="space-y-2 border-t border-maroon-200 pt-3">
-              <p className="text-xs font-semibold tracking-wide text-maroon-700 uppercase">
-                Dev mode — no SMTP configured
+              <p className="text-xs font-semibold text-maroon-700">
+                Dev mode, no SMTP configured
               </p>
               <Link href={state.devLink} className="btn-secondary btn-sm w-full">
                 Open sign-in link

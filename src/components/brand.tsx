@@ -94,7 +94,8 @@ export function BrandLogo({
 export const hasBrandLogo = Boolean(COLOUR_LOGO);
 
 /**
- * Larger lock-up for the sign-in page, which sits on white.
+ * Larger lock-up for the sign-in page, which sits on white. Left-aligned with
+ * the form under it rather than centred: the sign-in column is a column.
  *
  * Renders nothing without artwork rather than substituting a wordmark — the
  * page's own heading carries the name, and inventing a mark is exactly what the
@@ -107,7 +108,7 @@ export function BrandLogoLarge() {
     <img
       src={COLOUR_LOGO}
       alt="Football Queensland"
-      className="mx-auto h-14 w-auto"
+      className="h-12 w-auto"
     />
   );
 }

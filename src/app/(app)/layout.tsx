@@ -130,19 +130,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen">
+      {/* Two bands, because one was not enough room. Eleven sections, the
+          brand mark and the account did not fit on a single row: the last two
+          tabs were off the end of the bar and the one before it was cut in
+          half. The identity band stays Deep Maroon; navigation moves to a
+          white rail under it, where a Maroon rule marks the section you are
+          in — the same mark the page title carries. */}
       <header className="bg-maroon-800 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-x-6 gap-y-3 px-4 py-3">
           <Link href="/dashboard" className="flex items-center">
             {/* Deep Maroon background, so the mono white logo is the permitted
                 version here — the master gradient is for white or images. */}
             <BrandLogo variant="light" />
           </Link>
 
-          <div className="order-3 w-full min-w-0 md:order-2 md:w-auto md:flex-1">
-            <NavLinks links={links} />
-          </div>
-
-          <div className="order-2 ml-auto flex items-center gap-3 md:order-3">
+          <div className="ml-auto flex items-center gap-4">
             <Link href="/account" className="flex items-center gap-3 hover:opacity-90">
               <div className="hidden text-right sm:block">
                 <p className="text-sm font-medium">{displayName(user)}</p>
@@ -163,7 +165,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <form action="/logout" method="post">
               <button
                 type="submit"
-                className="rounded-lg px-2 py-1 text-xs font-medium text-white/80 hover:bg-maroon-700 hover:text-white"
+                className="rounded px-2 py-1 text-xs font-medium text-white/80 hover:bg-maroon-700 hover:text-white"
               >
                 Sign out
               </button>
@@ -171,6 +173,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+
+      <div className="border-b border-ink-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4">
+          <NavLinks links={links} />
+        </div>
+      </div>
 
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>

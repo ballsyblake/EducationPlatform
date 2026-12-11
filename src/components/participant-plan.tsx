@@ -25,9 +25,9 @@ export function truncate(text: string, at = 60) {
 export function PlanTable({ rows }: { rows: RowPlan[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="data-table">
         <thead>
-          <tr className="border-b border-ink-200 text-left text-xs uppercase tracking-wide text-ink-500">
+          <tr>
             <th className="py-2 pr-3 font-medium">Line</th>
             <th className="py-2 pr-3 font-medium">Name</th>
             <th className="py-2 pr-3 font-medium">Email</th>
@@ -36,7 +36,7 @@ export function PlanTable({ rows }: { rows: RowPlan[] }) {
             <th className="py-2 font-medium">What happens</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-ink-200">
+        <tbody>
           {rows.map((row) => (
             <tr key={row.line} className="align-top">
               <td className="py-2 pr-3 text-xs text-ink-500">{row.line}</td>

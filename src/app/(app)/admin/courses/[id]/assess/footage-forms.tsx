@@ -39,7 +39,7 @@ export function FootageSection({
 
       <div className="space-y-4">
         {footage.map((clip) => (
-          <div key={clip.id} className="rounded-lg border border-ink-200 bg-ink-50 p-3">
+          <div key={clip.id} className="rounded border border-ink-200 bg-ink-50 p-3">
             <FootagePlayer
               footage={clip}
               noteActions={(note) => <NoteControls note={note} footageId={clip.id} />}
@@ -97,7 +97,7 @@ function AddFootageForm({ deliveryId }: { deliveryId: string }) {
           placeholder="https://www.youtube.com/watch?v=…"
           className="input"
         />
-        <p className="hint">
+        <p className="hint measure">
           YouTube or Vimeo, or a direct link to a video file. Set it unlisted rather than private —
           private film can&apos;t be opened by the coach it is for. Don&apos;t upload the recording;
           uploads here are capped at a few megabytes.

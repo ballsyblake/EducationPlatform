@@ -200,7 +200,7 @@ export default async function PeoplePage({
       <div className="mb-2 flex flex-wrap gap-2">
         <Link
           href={href({ role: undefined })}
-          className={role ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+          className={role ? "chip" : "chip-on"}
         >
           Every role
         </Link>
@@ -210,8 +210,8 @@ export default async function PeoplePage({
             href={href({ role: option.value })}
             className={
               role === option.value
-                ? "btn-primary btn-sm"
-                : "btn-secondary btn-sm"
+                ? "chip-on"
+                : "chip"
             }
           >
             {option.label}
@@ -222,7 +222,7 @@ export default async function PeoplePage({
       <div className="mb-2 flex flex-wrap gap-2">
         <Link
           href={href({ status: undefined })}
-          className={status ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+          className={status ? "chip" : "chip-on"}
         >
           Any status
         </Link>
@@ -232,8 +232,8 @@ export default async function PeoplePage({
             href={href({ status: option.value })}
             className={
               status === option.value
-                ? "btn-primary btn-sm"
-                : "btn-secondary btn-sm"
+                ? "chip-on"
+                : "chip"
             }
           >
             {option.label}
@@ -245,7 +245,7 @@ export default async function PeoplePage({
         <div className="mb-3 flex flex-wrap gap-2">
           <Link
             href={href({ course: undefined })}
-            className={courseId ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+            className={courseId ? "chip" : "chip-on"}
           >
             All courses
           </Link>
@@ -255,8 +255,8 @@ export default async function PeoplePage({
               href={href({ course: course.id })}
               className={
                 courseId === course.id
-                  ? "btn-primary btn-sm"
-                  : "btn-secondary btn-sm"
+                  ? "chip-on"
+                : "chip"
               }
             >
               {shortCourseTitle(course.title)}
@@ -470,7 +470,7 @@ export default async function PeoplePage({
           </div>
 
           {!emailEnabled && (
-            <p className="mt-4 text-xs text-ink-500">
+            <p className="mt-4 text-xs text-ink-500 measure">
               No email is configured, so sign-in links are handed out from this
               page. Give each coach the link shown when you add them — copy it,
               or hold up the QR code for them to scan. Once they use it they

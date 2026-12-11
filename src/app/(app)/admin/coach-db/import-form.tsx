@@ -117,7 +117,7 @@ export function CoachDbImportForm() {
             type="file"
             name="workbook"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            className="input"
+            className="input-file"
             onChange={(event) => setFileName(event.target.files?.[0]?.name ?? null)}
           />
           <p className="mt-1 text-xs text-ink-500">
@@ -188,7 +188,7 @@ export function CoachDbImportForm() {
           {plan.warnings.map((warning) => (
             <p
               key={warning}
-              className="rounded-lg bg-status-orange-bg px-3 py-2 text-sm text-status-orange-fg"
+              className="rounded bg-status-orange-bg px-3 py-2 text-sm text-status-orange-fg"
             >
               {warning}
             </p>
@@ -244,8 +244,8 @@ export function CoachDbImportForm() {
             </h3>
             {shown.length ? (
               <div className="card overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
+                <table className="data-table">
+                  <thead>
                     <tr>
                       <th className="px-4 py-2 font-medium">Coach</th>
                       <th className="px-3 py-2 font-medium">Plan</th>
@@ -255,7 +255,7 @@ export function CoachDbImportForm() {
                       <th className="px-3 py-2 font-medium">Changes</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-ink-200">
+                  <tbody>
                     {shown.map((row) => (
                       <Row key={row.line} row={row} />
                     ))}

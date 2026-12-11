@@ -64,7 +64,7 @@ export default async function AdminPage() {
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mb-8 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-5">
         <StatTile
           label="Courses"
           value={openCourses}
@@ -79,7 +79,9 @@ export default async function AdminPage() {
           label="Needs grading"
           value={queue.total}
           tone={queue.total ? "warn" : "good"}
-          hint={`${queue.submissions} submissions · ${queue.attempts} quizzes`}
+          hint={`${queue.submissions} submission${queue.submissions === 1 ? "" : "s"} and ${
+            queue.attempts
+          } quiz attempt${queue.attempts === 1 ? "" : "s"}`}
           href="/admin/grading"
         />
         <StatTile
@@ -132,12 +134,13 @@ export default async function AdminPage() {
                     <p className="mt-0.5 text-xs text-ink-500">
                       {course.season ? `${course.season} · ` : ""}
                       {course._count.enrollments} enrolled · {course._count.assignments}{" "}
-                      assignments · {course._count.quizzes} quizzes · {course._count.materials}{" "}
-                      materials
+                      assignment{course._count.assignments === 1 ? "" : "s"} ·{" "}
+                      {course._count.quizzes} quiz{course._count.quizzes === 1 ? "" : "zes"} ·{" "}
+                      {course._count.materials} material{course._count.materials === 1 ? "" : "s"}
                     </p>
                   </div>
                   <span className="text-sm font-medium text-maroon-700">
-                    {isAdmin(user) ? "Manage →" : "Open →"}
+                    {isAdmin(user) ? "Manage" : "Open"}
                   </span>
                 </Link>
               ))}
