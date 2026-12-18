@@ -471,6 +471,46 @@ yet judged — which is what the CETs make the judgement on.
 Nothing is written to the database. Reading a register for export and importing
 one are different acts; see *Loading a real intake* for the second.
 
+### The register and the welcome pack, before the course
+
+The other end of the same course. FQ take enrolments in the FA Learning Centre
+and export them per event as a CSV; somebody then retypes that roster into the
+attendance register template and fills the course's dates into the pre-course
+welcome pack. Both come out of the same file, so both are built from it:
+
+| Page | Takes | Gives back |
+| --- | --- | --- |
+| `/admin/registers/c-diploma` | A C Diploma export, the venue, the four days | FQ's 2027 register with the course and the roster in it, and the welcome pack as a PDF |
+| `/admin/registers/attendance` | A Foundation of Football export, the venue, the course date | FQ's Foundation register with the roster in it |
+
+A diploma register is six sheets that feed each other. The export goes onto
+`Data From FALC` whole — which is also where `/admin/registers` reads the email
+addresses for the feedback list, at the other end of the course — and the
+`Attendance` and `Assessment` sheets fill themselves from it by formula. Only
+`Course Info` and `Data From FALC` are written; everything else in FQ's
+workbook, formulas and dropdowns and the rubric included, comes through
+untouched.
+
+**Twenty-five is the roster.** The template's Attendance sheet is wired for
+rows 6-30, each with a matching column on the Assessment sheet, so an export
+longer than that is cut and the page says who was cut. A twenty-sixth coach
+goes in by hand, under *Catch Ups and Deferrals*.
+
+**Rows that are not enrolled are left off**, and counted on the page. An export
+carries part-way registrations — "Initiated Enrolment" — and a register is the
+list of people expected in the room.
+
+**The welcome pack is a PDF built here, not a converted Word file.** Nothing in
+this deployment can render a .docx, so FQ's copy is transcribed in
+`src/lib/welcome-pack.ts` and set with `src/lib/pdf.ts`, over their own cover
+page as an image. The only things that change per course are the four day lines
+and the venue; a day FQ have not booked yet keeps their `XXX`, so a pack can go
+out before the last date is settled. When FQ change the pack, change it there.
+
+Nothing is written to the database here either. Creating a cohort from an
+export is `/admin/courses/new-from-export`, and stays a separate, deliberate
+step.
+
 ## The coach register
 
 Everything above is about a cohort. The coach register is the other list: every

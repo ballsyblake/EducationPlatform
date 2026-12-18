@@ -40,13 +40,23 @@ export default async function RegistersPage() {
         </h2>
         <p className="mt-1 text-sm text-ink-700">
           <Link
+            href="/admin/registers/c-diploma"
+            className="font-medium text-maroon-700 hover:underline"
+          >
+            Build the C Diploma register and welcome pack from its export
+          </Link>{" "}
+          — upload the Learning Centre participant export and FQ&rsquo;s 2027 register comes back
+          with the course and the roster in it, with the pre-course welcome pack as a PDF beside
+          it.
+        </p>
+        <p className="mt-2 text-sm text-ink-700">
+          <Link
             href="/admin/registers/attendance"
             className="font-medium text-maroon-700 hover:underline"
           >
-            Build the attendance register from its export
+            Build the Foundation of Football register from its export
           </Link>{" "}
-          — upload the Learning Centre participant export and FQ&rsquo;s Foundation of Football
-          register comes back with the roster typed in.
+          — the same, for a grassroots course.
         </p>
       </section>
 

@@ -52,11 +52,16 @@ const COURSE_LINKS: NavLink[] = [
   // a register is a whole cohort's assessments plus the coach education team's
   // working notes in its Comments column.
   { href: "/admin/registers", label: "Action plans" },
-  // Its own tab rather than a link on the page above, because the two are
-  // opposite ends of a course: this one writes the register FQ take to the
-  // field, and Action plans reads the finished one. A link buried under
+  // Their own tabs rather than links on the page above, because they are the
+  // opposite end of a course from it: these two write the register FQ take to
+  // the field, and Action plans reads the finished one. A link buried under
   // another page's upload form is a page nobody finds.
-  { href: "/admin/registers/attendance", label: "Attendance register" },
+  //
+  // Named for the course each builds rather than both saying "Attendance
+  // register", which was true of one of them and became ambiguous the moment
+  // there were two.
+  { href: "/admin/registers/attendance", label: "Foundation register" },
+  { href: "/admin/registers/c-diploma", label: "C Diploma pack" },
   // The standing register of every coach FQ has qualified, which is a longer
   // list than the coaches on a cohort here and admin-only for the same reason
   // as Action plans: it is every coach's address beside FQ's own rating of
